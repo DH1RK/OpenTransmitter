@@ -1,0 +1,31 @@
+{
+  "Encoder": "VVC",
+  "Button": "QPSK 5/6|500",
+  "PRF_SymbolRate": 500,
+  "PRF_Mode": "QPSK 5/6",
+  "PRF_AudioSampleRate": "48000",
+  "PRF_AudioBitRate": "64",
+  "PRF_AudioChannels": 1,
+  "PRF_AudioCodec": "AAC",
+  "PRF_VideoSize": "1280x720",
+  "PRF_PixelFormat": "4:2:0 10 Bit",
+  "PRF_Preset": "faster",
+  "PRF_Rolloff": "0.20",
+  "PRF_Pilots": true,
+  "PRF_ShortFrame": false,
+  "PRF_DRV": -30.0,
+  "PRF_GOP": 75,
+  "PRF_VideoUsage": 54,
+  "PRF_FPS": 25,
+  "PRF_PcrPeriod": 15,
+  "PRF_PatPeriod": 0.1,
+  "PRF_Quantification": 38,
+  "PRF_VideoSync": 1.2,
+  "PRF_MaxDelay": 3.0,
+  "PRF_VvcGopSize": 32,
+  "Status": "New",
+  "Notes": [
+    "Test 2026-12-18, 60 s file, not on air, VVC 500 KS QPSK 3/4 1280x720 25 fps: backlog 0.2 s, VMAF 76.",
+    "This profile differs: mode QPSK 5/6 (tested QPSK 3/4), GOP 75 (tested 20), audio kbit 64 (tested 128)."
+  ]
+}

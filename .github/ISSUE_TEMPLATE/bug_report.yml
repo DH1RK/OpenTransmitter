@@ -1,0 +1,37 @@
+name: Bug report
+description: Something does not work
+labels: ["bug"]
+body:
+  - type: dropdown
+    id: release
+    attributes:
+      label: Release
+      description: Shown in the window title
+      options:
+        - R01.00
+        - built from source
+    validations:
+      required: true
+  - type: input
+    id: sdr
+    attributes:
+      label: SDR and firmware
+      placeholder: LibreSDR, Tezuka ...
+    validations:
+      required: true
+  - type: input
+    id: encoder
+    attributes:
+      label: Encoder, graphics card and ffmpeg version
+      placeholder: AV1 NVIDIA, RTX ..., ffmpeg ...
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The file of the run from the folder "logs" next to the program. Check it for private data first.

@@ -1,0 +1,19 @@
+name: Feature request
+description: An idea or a wish
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: release
+    attributes:
+      label: Release
+      options:
+        - R01.00
+        - built from source
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What would you like, and what for?
+    validations:
+      required: true

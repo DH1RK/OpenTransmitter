@@ -1,0 +1,96 @@
+# <img src="images/OpenTransmitter.png" alt="" width="48" align="center"> OpenTransmitter
+
+**Release R01.00**
+
+A Windows app for amateur radio digital TV (DATV): it encodes camera and microphone with ffmpeg and sends the
+transport stream to an SDR, which transmits it as DVB-S2 (for example to QO-100).
+
+**You need an amateur radio licence to transmit. You are responsible for every transmission.** The app shows a
+disclaimer at start; you can read it again under *Help -> Disclaimer*.
+
+## Features
+
+- Profiles per codec and symbol rate on one button, with notes, status and a side by side comparison
+  (optionally in Beyond Compare)
+- Codecs H.265, H.266 (VVC) and AV1; encoder hardware SW, NVIDIA, AMD or Intel, with a test run that shows whether
+  it works on your PC
+- The ffmpeg command line is built from editable parts (tab "Command")
+- ffmpeg status line inside the app; the bitrate turns red when it is more than 5 % above the TS rate. A click
+  shows the full output
+- PTT, power, fine tune and buffer telemetry over MQTT; several SDRs, each can be marked "RX only"
+- DRV delta and DRV maximum per SDR, so the same profiles fit different hardware
+- LOC mode to check picture and sound with a local player without transmitting
+- EIT text, start buttons for your own programs
+
+## Boost your Karma
+
+If you use and enjoy OpenTransmitter and would like to support the development, then you can donate via PayPal:
+
+[![Donate via PayPal.me](https://img.shields.io/badge/PayPal.me-Donate-0070BA?logo=paypal&logoColor=white)](https://paypal.me/dh1rk)
+
+## Requirements
+
+| What | Notes |
+|---|---|
+| Windows 10 or 11, 64 bit | .NET Framework 4.7.2 or newer |
+| SDR | Tezuka firmware (LibreSDR, PlutoSky and other Pluto type devices) or PlutoDVB2; controlled over MQTT only |
+| [ffmpeg](https://ffmpeg.org/download.html) | Windows builds: [gyan.dev](https://www.gyan.dev/ffmpeg/builds/), take a **full** build (H.266 needs `libvvenc`) |
+| [TSDuck](https://tsduck.io/) (`tsp.exe`) | AV1 only |
+
+## Installing ffmpeg and TSDuck
+
+Neither is included; download them before the first start.
+
+- **ffmpeg** needs no installation. Unpack the archive, for example to `C:\ffmpeg`, so that you have
+  `C:\ffmpeg\bin\ffmpeg.exe`. The app also finds it in `ffmpeg\bin` next to the program, in
+  `C:\Program Files\ffmpeg\bin` and on the `PATH`. Any other folder works too: choose `ffmpeg.exe` on the tab
+  **Command**.
+- **TSDuck** (only for AV1): run its installer and keep the default folder. The app finds `tsp.exe` there; if you
+  installed it elsewhere, set the path on the tab **Control**.
+
+## First start
+
+1. Accept the disclaimer. On this first start the app opens the tab **Control**.
+2. **Control**: enter your callsign and provider name, then press **Scan** to find your SDR (or enter its address).
+   Mark devices that must never transmit as **RX only**.
+3. **Control**, group "Device": set **DRV delta** and **DRV max** (see below).
+4. **Control**, group "FFMPEG settings": choose video and audio device.
+5. Tab **Command**: check the path of ffmpeg.
+6. Tab **Profile**: pick codec and hardware, then a profile. Check the result with **LOC** first.
+7. Press **PTT** to transmit.
+
+## Drive level
+
+DRV is the TX gain sent to the SDR (0 dB is its maximum), not a calibrated output power. The supplied profiles
+contain the values of the author's station and **can be far too high for yours**.
+
+- **DRV delta [dB]** is added to the DRV of every profile for this device; the profile files are not changed.
+  Set a clearly negative value before the first transmission, for example -15.
+- To calibrate: pick a profile, adjust the power until it fits your station, then press **Set as global delta**.
+- **DRV max [dBm]** limits what a profile can set (0 = no limit).
+
+## Profiles
+
+The supplied profiles are work in progress and a starting point only. Check every profile before you use it.
+
+## Tested
+
+Transmitting with a LibreSDR; NVIDIA (H.265, AV1) and software encoders on Windows 11. PlutoDVB2 support is new and
+only partly tested. AMD and Intel encoders have not been tried on real hardware yet; reports are welcome.
+
+## Build
+
+Visual Studio with .NET desktop development. Restore the NuGet packages listed in `sources\packages.config`, then
+build `OpenTransmitter.sln` for x64.
+
+## Log
+
+Each start writes a file to `logs\` next to the program (the newest 10 are kept). For more detail start with
+`--debuglevel 1`. Please attach the log to error reports.
+
+## Licence
+
+GPL-3.0, see [LICENSE](LICENSE). Copyright (c) 2026 Rüdiger, DH1RK. Third-party components: see
+[THIRD-PARTY.md](THIRD-PARTY.md).
+
+The software is provided "as is", without warranty of any kind.

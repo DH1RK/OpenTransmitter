@@ -1,0 +1,29 @@
+{
+  "Encoder": "AV1",
+  "Button": "8PSK 3/4|125",
+  "PRF_SymbolRate": 125,
+  "PRF_Mode": "QPSK 5/6",
+  "PRF_AudioSampleRate": "24000",
+  "PRF_AudioBitRate": "16",
+  "PRF_AudioChannels": 1,
+  "PRF_AudioCodec": "Opus",
+  "PRF_VideoSize": "960x540",
+  "PRF_PixelFormat": "4:2:0 10 Bit",
+  "PRF_Preset": "9",
+  "PRF_Rolloff": "0.20",
+  "PRF_Pilots": true,
+  "PRF_ShortFrame": false,
+  "PRF_DRV": -8.0,
+  "PRF_GOP": 75,
+  "PRF_VideoUsage": 47,
+  "PRF_FPS": 20,
+  "PRF_PcrPeriod": 20,
+  "PRF_PatPeriod": 0.4,
+  "PRF_Quantification": 38,
+  "PRF_VideoSync": 1.2,
+  "PRF_MaxDelay": 1.5,
+  "Status": "Released",
+  "Notes": [
+    "default"
+  ]
+}

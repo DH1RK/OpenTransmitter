@@ -1,0 +1,30 @@
+{
+  "Encoder": "VVC",
+  "Button": "QPSK 4/5|333",
+  "PRF_SymbolRate": 333,
+  "PRF_Mode": "QPSK 4/5",
+  "PRF_AudioSampleRate": "22050",
+  "PRF_AudioBitRate": "64",
+  "PRF_AudioChannels": 1,
+  "PRF_AudioCodec": "AAC",
+  "PRF_VideoSize": "1280x720",
+  "PRF_PixelFormat": "4:2:0 10 Bit",
+  "PRF_Preset": "faster",
+  "PRF_Rolloff": "0.20",
+  "PRF_Pilots": true,
+  "PRF_ShortFrame": false,
+  "PRF_DRV": -7.5,
+  "PRF_GOP": 60,
+  "PRF_VideoUsage": 81,
+  "PRF_FPS": 20,
+  "PRF_PcrPeriod": 20,
+  "PRF_PatPeriod": 0.4,
+  "PRF_Quantification": 38,
+  "PRF_VideoSync": 1.2,
+  "PRF_MaxDelay": 1.5,
+  "PRF_VvcGopSize": 16,
+  "Status": "Released",
+  "Notes": [
+    "default"
+  ]
+}
