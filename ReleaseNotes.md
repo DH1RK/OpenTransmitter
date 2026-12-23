@@ -1,3 +1,14 @@
+## R01.01
+
+- New codec **H.264** (software, NVIDIA, AMD, Intel) with command templates and the same default profiles as H.265.
+  Software and NVIDIA have been tried by the author; AMD and Intel are untested.
+- Default profile AV1 NVIDIA 1500 kS: FEC 2/3 instead of 5/6
+- After an update, default profiles of a new codec are added to your profiles. Profiles you already have stay unchanged.
+
+**Update from R01.00:** delete the folder `defaults` in the old installation, then unpack into the same folder. Your
+settings and profiles in `userdata` are kept. Your own copy of
+the AV1 NVIDIA 1500 kS profile keeps FEC 5/6: change it in the app if you want 2/3.
+
 ## R01.00
 
 First public release.

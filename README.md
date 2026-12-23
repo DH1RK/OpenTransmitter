@@ -1,6 +1,6 @@
 # <img src="images/OpenTransmitter.png" alt="" width="48" align="center"> OpenTransmitter
 
-**Release R01.00**
+**Release R01.01**
 
 A Windows app for amateur radio digital TV (DATV): it encodes camera and microphone with ffmpeg and sends the
 transport stream to an SDR, which transmits it as DVB-S2 (for example to QO-100).
@@ -75,7 +75,7 @@ The supplied profiles are work in progress and a starting point only. Check ever
 
 ## Tested
 
-Transmitting with a LibreSDR; NVIDIA (H.265, AV1) and software encoders on Windows 11. PlutoDVB2 support is new and
+Transmitting with a LibreSDR; NVIDIA (H.264, H.265, AV1) and software encoders on Windows 11. PlutoDVB2 support is new and
 only partly tested. AMD and Intel encoders have not been tried on real hardware yet; reports are welcome.
 
 ## Build
