@@ -149,7 +149,7 @@ namespace DH1RK
         // Programs-Tab: je App-Launcher-Button ein Status-Bool, 1:1 aus Form1 uebernommen.
 
         // Profile-Tab, Gruppe "Player"/"Encoder": Status-Bools + Buttons fuer Farb-Feedback.
-        private Button _btnHevc, _btnVvc, _btnAv1, _btnLoc;
+        private Button _btnH264, _btnHevc, _btnVvc, _btnAv1, _btnLoc;
 
         public PlutoForm()
         {
@@ -448,6 +448,7 @@ namespace DH1RK
 
         private double ForcedSymbolRate = 0;
 
+        private bool Btn_Status_H264 = false;
         private bool Btn_Status_HEVC = false;
         private bool Btn_Status_VVC = false;
         private bool Btn_Status_AV1 = false;

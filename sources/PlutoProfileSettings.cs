@@ -63,10 +63,10 @@ namespace DH1RK
         public decimal MaxDelay;
 
         // Nur beim jeweiligen Encoder vorhanden, sonst null (steht dann nicht in der Datei).
-        /// <summary>HEVC: -rc-lookahead in Frames. 0 = zusaetzlich "-delay 0".</summary>
+        /// <summary>H264/HEVC: -rc-lookahead in Frames. 0 = zusaetzlich "-delay 0".</summary>
         [JsonProperty("PRF_Lookahead", NullValueHandling = NullValueHandling.Ignore)]
         public int? Lookahead;
-        /// <summary>HEVC: VBV-Puffer (-bufsize) in Sekunden der Videorate.</summary>
+        /// <summary>H264/HEVC: VBV-Puffer (-bufsize) in Sekunden der Videorate.</summary>
         [JsonProperty("PRF_BufSize", NullValueHandling = NullValueHandling.Ignore)]
         public decimal? BufSize;
         /// <summary>VVC: libvvenc "gopsize" (16 oder 32). Nicht <see cref="Gop"/> (Abstand der Einstiegsbilder).</summary>
@@ -125,7 +125,7 @@ namespace DH1RK
     /// </summary>
     public class PlutoProfileSettings
     {
-        public static readonly string[] Encoders = { "HEVC", "VVC", "AV1" };
+        public static readonly string[] Encoders = { "H264", "HEVC", "VVC", "AV1" };
 
         public SortedDictionary<string, ProfileValues> Profiles = new SortedDictionary<string, ProfileValues>(StringComparer.Ordinal);
 
@@ -172,7 +172,20 @@ namespace DH1RK
             }
             var profiles = Load(UserDir);
             UpgradeFiles(UserDir, profiles);
+            AddNewVariants(profiles);
             return new PlutoProfileSettings { Profiles = profiles };
+        }
+
+        /// <summary>Nach einem Update mit neuem Codec: Standardwerte der Varianten uebernehmen, zu denen der Benutzer noch
+        /// kein einziges Profil hat. Vorhandene Varianten bleiben unveraendert.</summary>
+        private static void AddNewVariants(SortedDictionary<string, ProfileValues> profiles)
+        {
+            var present = new HashSet<string>(profiles.Keys.Select(k => k.Split('|')[2]));
+            foreach (var kv in LoadDefaults().Where(d => !present.Contains(d.Key.Split('|')[2])))
+            {
+                try { Save(UserDir, kv.Key, kv.Value); profiles[kv.Key] = kv.Value; }
+                catch (Exception ex) { Log.Error(ex, "Profil {Key} konnte nicht angelegt werden", kv.Key); }
+            }
         }
 
         /// <summary>Profildateien mit frueheren Namen (ohne Praefix) einmalig neu schreiben.</summary>
@@ -243,7 +256,7 @@ namespace DH1RK
         {
             var names = new List<string> { "PRF_Mode", "PRF_AudioSampleRate", "PRF_AudioBitRate", "PRF_AudioChannels", "PRF_AudioCodec", "PRF_VideoSize", "PRF_PixelFormat", "PRF_Preset",
                 "PRF_Rolloff", "PRF_Pilots", "PRF_ShortFrame", "PRF_DRV", "PRF_GOP", "PRF_VideoUsage", "PRF_FPS", "PRF_PcrPeriod", "PRF_PatPeriod", "PRF_Quantification", "PRF_VideoSync", "PRF_MaxDelay" };
-            if (encoder == "HEVC") names.AddRange(new[] { "PRF_Lookahead", "PRF_BufSize" });
+            if (EncoderHardware.UsesNvencFields(encoder)) names.AddRange(new[] { "PRF_Lookahead", "PRF_BufSize" });
             if (encoder == "VVC") names.Add("PRF_VvcGopSize");
             return names;
         }

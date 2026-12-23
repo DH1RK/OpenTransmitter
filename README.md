@@ -12,7 +12,7 @@ disclaimer at start; you can read it again under *Help -> Disclaimer*.
 
 - Profiles per codec and symbol rate on one button, with notes, status and a side by side comparison
   (optionally in Beyond Compare)
-- Codecs H.265, H.266 (VVC) and AV1; encoder hardware SW, NVIDIA, AMD or Intel, with a test run that shows whether
+- Codecs H.264, H.265, H.266 (VVC) and AV1; encoder hardware SW, NVIDIA, AMD or Intel, with a test run that shows whether
   it works on your PC
 - The ffmpeg command line is built from editable parts (tab "Command")
 - ffmpeg status line inside the app; the bitrate turns red when it is more than 5 % above the TS rate. A click

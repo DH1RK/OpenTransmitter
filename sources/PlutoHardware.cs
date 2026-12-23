@@ -11,20 +11,24 @@ using Serilog;
 namespace DH1RK
 {
     /// <summary>
-    /// Codec (HEVC/VVC/AV1) und Hardware (SW/NVIDIA/AMD/Intel) ergeben den ffmpeg-Encoder und die Kommando-Vorlage.
+    /// Codec (H264/HEVC/VVC/AV1) und Hardware (SW/NVIDIA/AMD/Intel) ergeben den ffmpeg-Encoder und die Kommando-Vorlage.
     /// Profile gelten je Codec; die Vorlage der bisherigen Hardware heisst wie der Codec, die anderen "Codec_Hardware".
     /// </summary>
     public static class EncoderHardware
     {
         public static readonly string[] All = { "SW", "NVIDIA", "AMD", "Intel" };
 
-        public static string Default(string codec) { return codec == "HEVC" ? "NVIDIA" : "SW"; }
+        public static string Default(string codec) { return UsesNvencFields(codec) ? "NVIDIA" : "SW"; }
+
+        /// <summary>H.264 und HEVC haben dieselben Profil-Felder (Lookahead, Buffer) und NVENC-Stufen als Preset.</summary>
+        public static bool UsesNvencFields(string codec) { return codec == "H264" || codec == "HEVC"; }
 
         /// <summary>Name des ffmpeg-Encoders; null = die Kombination gibt es nicht.</summary>
         public static string FfmpegName(string codec, string hardware)
         {
             int i = Array.IndexOf(All, hardware);
             if (i < 0) return null;
+            if (codec == "H264") return new[] { "libx264", "h264_nvenc", "h264_amf", "h264_qsv" }[i];
             if (codec == "HEVC") return new[] { "libx265", "hevc_nvenc", "hevc_amf", "hevc_qsv" }[i];
             if (codec == "AV1") return new[] { "libsvtav1", "av1_nvenc", "av1_amf", "av1_qsv" }[i];
             return codec == "VVC" && hardware == "SW" ? "libvvenc" : null;
@@ -44,13 +48,13 @@ namespace DH1RK
             }
         }
 
-        /// <summary>-preset (NVENC, x265, QSV) bzw. -quality (AMF) passend zum Preset des Profils. HEVC-Profile nennen
+        /// <summary>-preset (NVENC, x265, QSV) bzw. -quality (AMF) passend zum Preset des Profils. H.264- und HEVC-Profile nennen
         /// NVENC-Stufen (p1 schnell ... p7 gut), AV1-Profile SVT-Stufen (0 gut ... 13 schnell).</summary>
         public static string Preset(string codec, string hardware, string profilePreset)
         {
             if (hardware == Default(codec)) return profilePreset;
             int level;   // 1 schnell ... 7 gut
-            if (codec == "HEVC")
+            if (UsesNvencFields(codec))
                 level = profilePreset != null && profilePreset.StartsWith("p") && int.TryParse(profilePreset.Substring(1), out int p) ? p : 4;
             else
                 level = int.TryParse(profilePreset, out int svt) ? 7 - svt / 2 : 2;

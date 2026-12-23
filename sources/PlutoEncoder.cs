@@ -24,7 +24,7 @@ namespace DH1RK
     {
         /// <summary>
         /// Baut die ffmpeg-Kommandozeile aus dem aktuellen Profil (Tab "Profile") und startet/stoppt
-        /// den ffmpeg-Prozess. Codec-Auswahl (Btn_Status_HEVC/VVC/AV1) kommt aus der Gruppe "Encoder",
+        /// den ffmpeg-Prozess. Codec-Auswahl (Btn_Status_H264/HEVC/VVC/AV1) kommt aus der Gruppe "Encoder",
         /// Sende-Ziel (Btn_Status_LOCAL) aus der Gruppe "Player" (beide Tab "Profile").
         /// </summary>
         internal bool Call_FFMPEG(bool active)
@@ -111,7 +111,7 @@ namespace DH1RK
             }
             else
             {
-                if (Btn_Status_HEVC == true || Btn_Status_VVC == true || Btn_Status_AV1 == true)
+                if (Btn_Status_H264 == true || Btn_Status_HEVC == true || Btn_Status_VVC == true || Btn_Status_AV1 == true)
                 {
                     Reset_SR_ButtonAction("ffmpeg");
                     Reset_SR_ButtonAction("tsp");      // AV1: TSDuck-Prozess mit beenden (existiert sonst nicht, dann passiert nichts)

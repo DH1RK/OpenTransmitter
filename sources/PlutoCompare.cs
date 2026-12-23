@@ -132,7 +132,7 @@ namespace DH1RK
                 case "PRF_Rolloff": return Items(CmbDatvRolloff);
                 case "PRF_PixelFormat": return encoder == "HEVC" ? PixFmtLabels : new[] { ProfileValues.DefaultPixelFormatFor(encoder) };
                 case "PRF_Preset":
-                    return encoder == "HEVC" ? new[] { "p1", "p2", "p3", "p4", "p5", "p6", "p7" }
+                    return EncoderHardware.UsesNvencFields(encoder) ? new[] { "p1", "p2", "p3", "p4", "p5", "p6", "p7" }
                         : encoder == "VVC" ? new[] { "faster", "fast", "medium", "slow", "slower" }
                         : Enumerable.Range(0, 14).Select(i => i.ToString()).ToArray();
                 case "PRF_Pilots":

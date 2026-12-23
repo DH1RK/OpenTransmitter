@@ -112,7 +112,7 @@ namespace DH1RK
         public System.Collections.Generic.List<string> ProfileButtons = null;
         /// <summary>Feld je Profil-Button ("<Modulation>|<SR>") im Raster der Gruppe "Profile".</summary>
         public Dictionary<string, int> ProfileCells = new Dictionary<string, int>();
-        /// <summary>Die Profil-Buttons je Encoder ("HEVC", "VVC", "AV1") als "<Modulation>|<SR>"; jeder Encoder hat 4 x 7 Plaetze.
+        /// <summary>Die Profil-Buttons je Encoder ("H264", "HEVC", "VVC", "AV1") als "<Modulation>|<SR>"; jeder Encoder hat 4 x 7 Plaetze.
         /// Fehlt ein Encoder, startet er mit der frueheren gemeinsamen Liste (ProfileButtons).</summary>
         public Dictionary<string, System.Collections.Generic.List<string>> ProfileButtonsByEncoder = new Dictionary<string, System.Collections.Generic.List<string>>();
         /// <summary>Feld je Profil-Button und Encoder.</summary>
