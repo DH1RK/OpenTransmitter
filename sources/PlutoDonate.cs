@@ -13,7 +13,7 @@ namespace DH1RK
     public partial class PlutoForm
     {
         private const string DonateUrl = "https://paypal.me/dh1rk";
-        private const string HelpUrl = "https://www.dh1rk.de";
+        private const string HelpUrl = "https://www.dh1rk.de/opentransmitter/";
 
         private const string VideoGuideUrl = "https://www.youtube.com";    // die Startseite, bis es das Video gibt
 
