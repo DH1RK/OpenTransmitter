@@ -8,6 +8,7 @@ body:
       label: Release
       description: Shown in the window title
       options:
+        - R01.01
         - R01.00
         - built from source
     validations:
