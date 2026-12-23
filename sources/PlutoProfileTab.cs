@@ -305,6 +305,7 @@ namespace DH1RK
                 WrapContents = true,
             };
             grpEncoder.Controls.Add(flowEncoder);
+            _btnH264 = AddProfileButton(flowEncoder, "H264", (s, e) => SelectEncoder("H264"));
             _btnHevc = AddProfileButton(flowEncoder, "HEVC", (s, e) => SelectEncoder("HEVC"));
             _btnVvc = AddProfileButton(flowEncoder, "VVC", (s, e) => SelectEncoder("VVC"));
             _btnAv1 = AddProfileButton(flowEncoder, "AV1", (s, e) => SelectEncoder("AV1"));
@@ -320,7 +321,7 @@ namespace DH1RK
             UpdateLocInfo();
             grpEncoder.Height = grpPlayer.Height = Math.Max(grpPlayer.Height, _lblEncoderInfo.Bottom + 8);
 
-            // Pixelformat/Profil fuer hevc_nvenc (nur HEVC); VVC (libvvenc) und AV1 (libsvtav1) kennen hier nur 4:2:0 10 Bit, die Auswahl ist dort gesperrt.
+            // Pixelformat/Profil fuer hevc_nvenc (nur HEVC); H.264 (nur 4:2:0 8 Bit), VVC (libvvenc) und AV1 (libsvtav1) kennen hier nur 4:2:0 10 Bit, die Auswahl ist dort gesperrt.
             int latTop = 26;
             var lblPixFmt = new Label { Text = "Pixel format", Left = 13, Top = latTop, Height = RowHeight - 6, ForeColor = Color.White, Font = new Font(Font, FontStyle.Bold), TextAlign = ContentAlignment.MiddleLeft };
             lblPixFmt.Width = TextRenderer.MeasureText(lblPixFmt.Text, lblPixFmt.Font).Width + 2;
@@ -329,7 +330,7 @@ namespace DH1RK
             _cmbPixFmt.SelectedIndex = 0;
             grpOptions.Controls.Add(lblPixFmt);
             grpOptions.Controls.Add(_cmbPixFmt);
-            // Dahinter die Latenz-Werte des Profils (HEVC: Lookahead/Delay/Buffer, VVC: GopSize/Delay), siehe ProfileValues.
+            // Dahinter die Latenz-Werte des Profils (H264/HEVC: Lookahead/Delay/Buffer, VVC: GopSize/Delay), siehe ProfileValues.
             int latStart = _cmbPixFmt.Right + 20, latLeft = latStart;
             NumericUpDown AddLatencyField(string caption, decimal min, decimal max, decimal value, int decimals, string hint)
             {
@@ -352,7 +353,7 @@ namespace DH1RK
                 "-rc-lookahead [frames], default = FPS\neach frame of lookahead = one frame of delay; 0 = adds -delay 0");
             NudLookahead.ValueChanged += (s, e) => RcLookahead = (int)NudLookahead.Value;
             NudMaxDelay = AddLatencyField("Delay [s]", 0.1m, 5, MaxDelaySec, 1,
-                "-max_delay: lead of the video time stamps over the sender clock, default HEVC 1.5 s / VVC 3.0 s\na player following the sender clock buffers twice as much\ntoo small: \"dts < pcr\" from ffmpeg, watch the buffer queue");
+                "-max_delay: lead of the video time stamps over the sender clock, default H264 and HEVC 1.5 s / VVC 3.0 s\na player following the sender clock buffers twice as much\ntoo small: \"dts < pcr\" from ffmpeg, watch the buffer queue");
             NudMaxDelay.ValueChanged += (s, e) => MaxDelaySec = NudMaxDelay.Value;
             NudBufSize = AddLatencyField("Buffer [s]", 0.1m, 4, BufSizeSec, 1,
                 "-bufsize in seconds of the video rate, default 2.0\nsmaller = smaller bitrate peaks, allows a smaller delay");

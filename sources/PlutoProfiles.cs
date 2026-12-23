@@ -34,11 +34,12 @@ namespace DH1RK
             _activeProfileButton = clicked;
         }
 
-        /// <summary>Kennung des aktiven Encoders ("HEVC"/"VVC"/"AV1") als Teil des Profil-Schluessels in
+        /// <summary>Kennung des aktiven Encoders ("H264"/"HEVC"/"VVC"/"AV1") als Teil des Profil-Schluessels in
         /// <see cref="PlutoProfileSettings"/>; null, wenn keiner gewaehlt ist. Jeder Encoder hat eigene
         /// Profile, nichts wird geteilt.</summary>
         private string CurrentEncoderName()
         {
+            if (Btn_Status_H264) return "H264";
             if (Btn_Status_HEVC) return "HEVC";
             if (Btn_Status_VVC) return "VVC";
             if (Btn_Status_AV1) return "AV1";
@@ -112,20 +113,20 @@ namespace DH1RK
 
         private string _profilePreset;   // -preset aus der Profildatei (kein Feld in der Maske)
 
-        /// <summary>Pixelformat und Preset aus dem Profil, ohne Eintrag der Standard des Encoders. VVC/AV1: Auswahl gesperrt.</summary>
+        /// <summary>Pixelformat und Preset aus dem Profil, ohne Eintrag der Standard des Encoders. H264/VVC/AV1: Auswahl gesperrt.</summary>
         private void ApplyEncoderFormat(ProfileValues p, string encoder)
         {
             _profilePreset = p?.Preset ?? ProfileValues.DefaultPresetFor(encoder);
             if (_cmbPixFmt == null) return;
             UpdatePixelFormatChoices();
-            bool fixedFormat = encoder == "VVC" || encoder == "AV1";
+            bool fixedFormat = encoder == "H264" || encoder == "VVC" || encoder == "AV1";   // H.264 nur 4:2:0 8 Bit
             string format = fixedFormat ? null : p?.PixelFormat;
             int index = Array.IndexOf(PixFmtLabels, format ?? ProfileValues.DefaultPixelFormatFor(encoder));
             _cmbPixFmt.SelectedIndex = Math.Max(0, index < _cmbPixFmt.Items.Count ? index : index % 2);
             _cmbPixFmt.Enabled = !fixedFormat;
         }
 
-        /// <summary>HEVC (und ohne Encoder): Lookahead/Delay/Buffer; VVC: GopSize/Delay; AV1: eigenes Delay. Ausgeblendet statt
+        /// <summary>H264/HEVC (und ohne Encoder): Lookahead/Delay/Buffer; VVC: GopSize/Delay; AV1: eigenes Delay. Ausgeblendet statt
         /// gesperrt, weil gesperrte NumericUpDown im dunklen Design hell werden.</summary>
         private void UpdateLatencyRow()
         {
@@ -133,9 +134,9 @@ namespace DH1RK
             ShowHardware();
             UpdateAudioChoices();
             void Show(NumericUpDown nud, bool visible) { nud.Visible = _latencyLabels[nud].Visible = visible; }
-            bool hevc = !Btn_Status_VVC && !Btn_Status_AV1;
-            Show(NudLookahead, hevc && HardwareFor("HEVC") == "NVIDIA");   // nur NVENC
-            Show(NudBufSize, hevc);
+            bool nvencFields = !Btn_Status_VVC && !Btn_Status_AV1;
+            Show(NudLookahead, nvencFields && HardwareFor(CurrentEncoderName() ?? "HEVC") == "NVIDIA");   // nur NVENC
+            Show(NudBufSize, nvencFields);
             Show(NudVvcGopSize, Btn_Status_VVC);
             Show(NudMaxDelay, !Btn_Status_AV1);
             Show(NudAv1Delay, Btn_Status_AV1);
@@ -183,8 +184,8 @@ namespace DH1RK
                 VideoSync = NudVsyncPeriod.Value / 1000m,
                 Qf = (int)NudQf.Value,
                 MaxDelay = encoder == "AV1" ? NudAv1Delay.Value : NudMaxDelay.Value,
-                Lookahead = encoder == "HEVC" ? (int)NudLookahead.Value : (int?)null,
-                BufSize = encoder == "HEVC" ? NudBufSize.Value : (decimal?)null,
+                Lookahead = EncoderHardware.UsesNvencFields(encoder) ? (int)NudLookahead.Value : (int?)null,
+                BufSize = EncoderHardware.UsesNvencFields(encoder) ? NudBufSize.Value : (decimal?)null,
                 VvcGopSize = encoder == "VVC" ? (int)NudVvcGopSize.Value : (int?)null,
             };
         }
@@ -197,7 +198,7 @@ namespace DH1RK
             string encoder = CurrentEncoderName();
             if (encoder == null || _activeProfileMode == null)
             {
-                MessageBox.Show(this, "To store, pick a profile and an encoder (HEVC/VVC/AV1) first.",
+                MessageBox.Show(this, "To store, pick a profile and an encoder (H264/HEVC/VVC/AV1) first.",
                     "Pluto", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -377,7 +378,7 @@ namespace DH1RK
             string encoder = CurrentEncoderName();
             if (encoder == null || _activeProfileMode == null)
             {
-                MessageBox.Show(this, "To update the default, pick a profile and an encoder (HEVC/VVC/AV1) first.",
+                MessageBox.Show(this, "To update the default, pick a profile and an encoder (H264/HEVC/VVC/AV1) first.",
                     "Pluto", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -414,7 +415,7 @@ namespace DH1RK
             string encoder = CurrentEncoderName();
             if (encoder == null || _activeProfileMode == null)
             {
-                MessageBox.Show(this, "To reset, pick a profile and an encoder (HEVC/VVC/AV1) first.",
+                MessageBox.Show(this, "To reset, pick a profile and an encoder (H264/HEVC/VVC/AV1) first.",
                     "Pluto", MessageBoxButtons.OK, MessageBoxIcon.Information);
                 return;
             }
@@ -568,7 +569,7 @@ namespace DH1RK
         }
 
         /// <summary>
-        /// Encoder-Auswahl (HEVC/VVC/AV1), gegenseitig ausschliessend - erneuter Klick auf den aktiven
+        /// Encoder-Auswahl (H264/HEVC/VVC/AV1), gegenseitig ausschliessend - erneuter Klick auf den aktiven
         /// Encoder waehlt ihn ab. Auch 5s nach dem Start automatisch aufgerufen, siehe SetupStartupTimer().
         /// </summary>
         internal void SelectEncoder(string which)
@@ -579,21 +580,25 @@ namespace DH1RK
                 return;
             }
             bool wasActive =
+                (which == "H264" && Btn_Status_H264) ||
                 (which == "HEVC" && Btn_Status_HEVC) ||
                 (which == "VVC" && Btn_Status_VVC) ||
                 (which == "AV1" && Btn_Status_AV1);
 
+            Btn_Status_H264 = false;
             Btn_Status_HEVC = false;
             Btn_Status_VVC = false;
             Btn_Status_AV1 = false;
 
             if (!wasActive)
             {
-                if (which == "HEVC") Btn_Status_HEVC = true;
+                if (which == "H264") Btn_Status_H264 = true;
+                else if (which == "HEVC") Btn_Status_HEVC = true;
                 else if (which == "VVC") Btn_Status_VVC = true;
                 else if (which == "AV1") Btn_Status_AV1 = true;
             }
 
+            SetToggleImage(_btnH264, Btn_Status_H264);
             SetToggleImage(_btnHevc, Btn_Status_HEVC);
             SetToggleImage(_btnVvc, Btn_Status_VVC);
             SetToggleImage(_btnAv1, Btn_Status_AV1);

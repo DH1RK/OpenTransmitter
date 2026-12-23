@@ -1,0 +1,320 @@
+{
+  "Engine": "ffmpeg",
+  "Parts": [
+    {
+      "Name": "Read rate",
+      "Text": "-re",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Video format",
+      "Text": "-f dshow",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Video queue",
+      "Text": "-thread_queue_size 4096",
+      "Enabled": false,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Video buffer",
+      "Text": "-rtbufsize 1000M",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Video input",
+      "Text": "-i video=",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Video device",
+      "Text": "{SRC_VideoDevice}",
+      "Enabled": true,
+      "Attach": true,
+      "Quote": true
+    },
+    {
+      "Name": "Video sync",
+      "Text": "-itsoffset {PRF_VideoSync}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio format",
+      "Text": "-f dshow",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio queue",
+      "Text": "-thread_queue_size 2048",
+      "Enabled": false,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio buffer",
+      "Text": "-rtbufsize 100M",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio input",
+      "Text": "-i audio=",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio device",
+      "Text": "{SRC_AudioDevice}",
+      "Enabled": true,
+      "Attach": true,
+      "Quote": true
+    },
+    {
+      "Name": "Video codec",
+      "Text": "-vcodec libx264",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Threads",
+      "Text": "-threads {CAL_Threads}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Preset",
+      "Text": "-preset {CAL_Preset}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Video size",
+      "Text": "-s {PRF_VideoSize}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "B-frames",
+      "Text": "-bf 0",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "x264 params",
+      "Text": "-x264-params repeat-headers=1",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Pixel format",
+      "Text": "-pix_fmt {CAL_PixelFormat}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Video bitrate",
+      "Text": "-b:v {CAL_VideoRate}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Max rate",
+      "Text": "-maxrate {CAL_VideoRate}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Buffer size",
+      "Text": "-bufsize {CAL_BufSizeBits}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Frame rate",
+      "Text": "-r {PRF_FPS}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "GOP",
+      "Text": "-g {PRF_GOP}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio filter",
+      "Text": "{CAL_AudioFilter}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio codec",
+      "Text": "-acodec {CAL_AudioEncoder}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio profile",
+      "Text": "-profile:a {CAL_AudioProfile}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio strict",
+      "Text": "-strict {CAL_AudioStrict}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio channels",
+      "Text": "-ac {PRF_AudioChannels}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio bitrate",
+      "Text": "-b:a {PRF_AudioBitRate}k",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio sample rate",
+      "Text": "-ar {PRF_AudioSampleRate}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Format",
+      "Text": "-f mpegts",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Mux rate",
+      "Text": "-muxrate {CAL_MuxRate}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Video PID",
+      "Text": "-streamid 0:256",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Audio PID",
+      "Text": "-streamid 1:257",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Max delay",
+      "Text": "-max_delay {PRF_MaxDelay}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "PCR period",
+      "Text": "-pcr_period {PRF_PcrPeriod}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "PAT period",
+      "Text": "-pat_period {PRF_PatPeriod}",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Output",
+      "Text": "-y",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Protocol",
+      "Text": "udp://",
+      "Enabled": true,
+      "Attach": false,
+      "Quote": false
+    },
+    {
+      "Name": "Destination",
+      "Text": "{OUT_Host}",
+      "Enabled": true,
+      "Attach": true,
+      "Quote": false
+    },
+    {
+      "Name": "Port separator",
+      "Text": ":",
+      "Enabled": true,
+      "Attach": true,
+      "Quote": false
+    },
+    {
+      "Name": "Port",
+      "Text": "{OUT_Port}",
+      "Enabled": true,
+      "Attach": true,
+      "Quote": false
+    },
+    {
+      "Name": "Packet size key",
+      "Text": "?pkt_size=",
+      "Enabled": true,
+      "Attach": true,
+      "Quote": false
+    },
+    {
+      "Name": "Packet size",
+      "Text": "1316",
+      "Enabled": true,
+      "Attach": true,
+      "Quote": false
+    }
+  ]
+}

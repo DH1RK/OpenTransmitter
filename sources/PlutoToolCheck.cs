@@ -31,6 +31,7 @@ namespace DH1RK
             string ffmpegText = noFfmpeg ? "ffmpeg.exe not found: unpack ffmpeg to C:\\ffmpeg or choose it on the tab \"Command\"." : "";
             string tspText = noTsp ? "TSDuck (tsp.exe) not found, AV1 needs it: install it or set the path on the tab \"Control\"." : "";
             _engineOutput.ShowHints(ffmpegText, tspText);
+            MarkMissing(_btnH264, ffmpegText);
             MarkMissing(_btnHevc, ffmpegText);
             MarkMissing(_btnVvc, ffmpegText);
             MarkMissing(_btnAv1, (ffmpegText + "\n" + tspText).Trim());
