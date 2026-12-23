@@ -3,7 +3,7 @@
   "Button": "QPSK 2/3|1500",
   "PRF_SymbolRate": 1500,
   "Hardware": "NVIDIA",
-  "PRF_Mode": "QPSK 5/6",
+  "PRF_Mode": "QPSK 2/3",
   "PRF_AudioSampleRate": "48000",
   "PRF_AudioBitRate": "128",
   "PRF_AudioChannels": 1,
