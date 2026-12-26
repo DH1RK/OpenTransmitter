@@ -214,7 +214,7 @@ namespace DH1RK
             return (Number("in_temp0_raw") + Number("in_temp0_offset")) * Number("in_temp0_scale") / 1000;
         }
 
-        /// <summary>Eine sysfs-Datei vom Webserver der Box lesen. Von Hand, weil er als Laenge die 4096 Bytes aus sysfs meldet,
+        /// <summary>Eine (sysfs-)Datei vom Webserver der Box lesen. Von Hand, weil er als Laenge die 4096 Bytes aus sysfs meldet,
         /// nur den Inhalt schickt und schliesst - die HTTP-Klassen von .NET brechen dabei ab.</summary>
         private static string HttpGetSysfs(string host, string path)
         {
@@ -225,7 +225,7 @@ namespace DH1RK
                 var stream = client.GetStream();
                 var request = Encoding.ASCII.GetBytes("GET " + path + " HTTP/1.0\r\nHost: " + host + "\r\n\r\n");
                 stream.Write(request, 0, request.Length);
-                string response = new StreamReader(stream, Encoding.ASCII).ReadToEnd();
+                string response = new StreamReader(stream, Encoding.UTF8).ReadToEnd();
                 int body = response.IndexOf("\r\n\r\n", StringComparison.Ordinal);
                 if (body < 0 || !response.StartsWith("HTTP/1.", StringComparison.Ordinal) || response.IndexOf(" 200 ", StringComparison.Ordinal) != 8)
                     throw new IOException("HTTP " + path + " failed");

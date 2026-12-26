@@ -327,6 +327,35 @@ namespace DH1RK
             ShrinkButton(AddSettingsActionButton("...", tspRight - ButtonMinWidth, txtTspPort.Top - 2, ButtonMinWidth, (s, e) => BrowseTsp(), grpPorts));
             FinishGroup(grpPorts);
             _labelWidthOverride = 0;
+            WatchReadOnly(panelControl);
+        }
+
+        /// <summary>Schreibgeschuetzte Felder ohne Rahmen und Feldhintergrund zeigen (reiner Text), damit man sie von den
+        /// Eingabefeldern unterscheidet. Folgt ReadOnly, weil SetUnsupported() Felder zur Laufzeit sperrt.</summary>
+        private static void WatchReadOnly(Control parent)
+        {
+            foreach (Control control in parent.Controls)
+            {
+                if (control is TextBox box)
+                {
+                    box.ReadOnlyChanged += (s, e) => ShowReadOnly(box);
+                    ShowReadOnly(box);
+                }
+                else WatchReadOnly(control);
+            }
+        }
+
+        private static void ShowReadOnly(TextBox box)
+        {
+            if (box.ReadOnly == (box.BorderStyle == BorderStyle.None)) return;
+            var color = box.ForeColor;
+            box.BorderStyle = box.ReadOnly ? BorderStyle.None : BorderStyle.FixedSingle;
+            box.BackColor = box.ReadOnly ? box.Parent.BackColor : DarkTheme.Input;
+            box.ForeColor = color;
+            // ohne Rahmen sitzt der Text weiter oben links: auf der Stelle halten
+            int shift = box.ReadOnly ? 1 : -1;
+            box.Left += shift;
+            box.Top += 2 * shift;
         }
 
         private async Task PublishStreamModeLiveAsync()
@@ -398,19 +427,23 @@ namespace DH1RK
                 _plainDvb2Ui = plain;
                 foreach (var box in new Control[] { txtOpName, txtOpLocator }) SetUnsupported(box, plain);
                 foreach (var box in _netBoxes.Values) SetUnsupported(box, plain);
-                foreach (var box in _netInfoBoxes.Values) SetUnsupported(box, plain);
-                foreach (Control control in _grpCalibration.Controls) SetUnsupported(control, plain);
+                SetUnsupported(tbFreqCorrection, plain);
                 SetUnsupported(_btnXoSave, plain);
                 if (plain)
                 {
                     // Name und Locator kennt die Box nicht: die zuletzt von einem Tezuka gemeldeten zeigen (sie gehen als STA_ in den Stream)
                     txtOpName.Text = _opNameSynced = _localSettings.LastOperatorName ?? "";
                     txtOpLocator.Text = _opLocatorSynced = _localSettings.LastLocator ?? "";
-                    btnNetApply.Enabled = false;
+                    _plainReadHost = null;   // Netzwerk und Kalibrierung neu lesen (PlutoPlainDvb2.cs)
                     _txClipping = _txUnderflow = false;
                     _txDma = 0;
                 }
-                else UpdateNetworkDirty();
+                else
+                {
+                    UpdateNetworkDirty();
+                    lblFreqCorrectionValue.Text = FormatPpm(tbFreqCorrection.Value);
+                    UpdateXoDeviation();
+                }
                 _ledClipping?.Invalidate();
                 _ledUnderflow?.Invalidate();
                 _dmaBar?.Invalidate();
@@ -418,6 +451,7 @@ namespace DH1RK
             }
             // Rufzeichen: die Box traegt es in den Topics ("nocall" = keines)
             if (plain) ApplyOperatorField(txtOpCall, ref _opCallSynced, TezukaMqtt.Call == "nocall" ? "" : TezukaMqtt.Call);
+            if (plain) PollPlainDvb2Settings();
         }
 
         /// <summary>Feld samt Beschriftung ausgrauen bzw. wiederherstellen. Textfelder werden nur gesperrt und abgedunkelt,
