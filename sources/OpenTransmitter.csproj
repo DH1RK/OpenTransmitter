@@ -206,6 +206,7 @@
     <Compile Include="PlutoHeader.cs" />
     <Compile Include="PlutoFold.cs" />
     <Compile Include="PlutoControlTab.cs" />
+    <Compile Include="PlutoPlainDvb2.cs" />
     <Compile Include="PlutoDeviceSync.cs" />
     <Compile Include="PlutoDevices.cs" />
     <Compile Include="PlutoEncoder.cs" />

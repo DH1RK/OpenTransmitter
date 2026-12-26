@@ -262,10 +262,17 @@ namespace DH1RK
             if (txtXoDeviation == null || txtXoCorr == null) return;
             // Oszillator-Frequenz laut Reglerstand: 40 MHz + ppm * 40 (entspricht main/freq_correction bzw. state/system/xo_correction)
             long xoHz = (long)Math.Round(XoBaseHz + tbFreqCorrection.Value / 10.0 * XoBaseHz / 1e6);
+            double ppm = tbFreqCorrection.Value / 10.0;
+            if (_plainDvb2Ui)   // PlutoDVB2: der gelesene Wert in Hz, ohne die Rasterung des Reglers
+            {
+                if (!_plainXoHz.HasValue) { txtXoCorr.Text = txtXoFreq.Text = txtXoDeviation.Text = "-"; return; }
+                xoHz = _plainXoHz.Value;
+                ppm = (xoHz - XoBaseHz) / (XoBaseHz / 1e6);
+            }
             txtXoCorr.Text = xoHz.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '.') + " (" + (xoHz - (long)XoBaseHz).ToString("+0;-0;0", CultureInfo.InvariantCulture) + " Hz)";
             if (double.IsNaN(_txFreqHz)) { txtXoFreq.Text = "-"; txtXoDeviation.Text = "-"; return; }
             txtXoFreq.Text = _txFreqHz.ToString("#,0", CultureInfo.InvariantCulture).Replace(',', '.') + " Hz";
-            double hz = _txFreqHz * (tbFreqCorrection.Value / 10.0) / 1e6;
+            double hz = _txFreqHz * ppm / 1e6;
             txtXoDeviation.Text = hz.ToString("+0;-0;0", CultureInfo.InvariantCulture) + " Hz";
         }
 
