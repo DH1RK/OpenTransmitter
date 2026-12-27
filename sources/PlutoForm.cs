@@ -137,7 +137,7 @@ namespace DH1RK
         internal int FPS { get; set; } = 25;
         internal int PCR_period { get; set; } = 10;
         internal double PAT_period { get; set; } = 0.1;
-        internal double AudioDelaySec { get; set; } = 1.2;
+        internal double AudioDelaySec { get; set; } = 1.0;
         // Threads fuer die Software-Encoder: eine Eigenschaft des PCs, nicht des Profils (CAL_Threads = Kerne - freigehaltene)
         internal int FFMPEG_ThreadCount => Math.Max(1, PhysicalCores - (_localSettings?.CoresFree ?? 2));
         internal int QuantificationParameter { get; set; } = 38;

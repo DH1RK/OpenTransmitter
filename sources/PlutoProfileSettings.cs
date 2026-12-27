@@ -74,7 +74,7 @@ namespace DH1RK
         public int? VvcGopSize;
 
         public const decimal DefaultMaxDelay = 1.5m, DefaultMaxDelayVvc = 3.0m, DefaultMaxDelayAv1 = 3.0m, DefaultBufSize = 2.0m;
-        public const decimal DefaultAudioDelay = 1.2m;
+        public const decimal DefaultAudioDelay = 1.0m;
         public const int DefaultVvcGopSize = 32;
 
         /// <summary>Bewertung durch den Benutzer, eines von <see cref="States"/>. Kein Sendewert (nicht in SameAs).</summary>

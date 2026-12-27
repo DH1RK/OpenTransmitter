@@ -21,7 +21,7 @@
   "PRF_PcrPeriod": 20,
   "PRF_PatPeriod": 0.1,
   "PRF_Quantification": 38,
-  "PRF_AudioDelay": 1.2,
+  "PRF_AudioDelay": 1.0,
   "PRF_MaxDelay": 3.0,
   "Status": "Released",
   "Notes": []
