@@ -353,7 +353,6 @@ namespace DH1RK
             {
                 var vids = new List<DshowDevice> { new DshowDevice { Name = "vMix Video" }, new DshowDevice { Name = "OBS Virtual Camera" } };
                 var auds = new List<DshowDevice>();
-                var test = new DshowDevice { Name = TestSignal.Name };   // von ffmpeg erzeugt, kein Geraet
                 if (scanned != null)
                     foreach (var s in scanned)
                     {
@@ -362,8 +361,6 @@ namespace DH1RK
                         if (ex == null) list.Add(s.dev);
                         else if (ex.Alt == null) ex.Alt = s.dev.Alt;
                     }
-                vids.Add(test);
-                auds.Add(test);
                 foreach (var pair in new[] { (_cmbVideoDev, vids, _localSettings.VideoDevice), (_cmbAudioDev, auds, _localSettings.AudioDevice) })
                 {
                     if (pair.Item3 != null && !pair.Item2.Any(d => d.Name == pair.Item3))
