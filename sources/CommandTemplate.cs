@@ -97,6 +97,12 @@ namespace DH1RK
                 groups[groups.Count - 1].Add(part);
             }
             var dropped = new HashSet<CommandPart>();
+            if (!TestSignal.Apply(Parts, ref values, out var texts))
+            {
+                error = "The " + TestSignal.Name + " needs the parts \"-i video=\" / \"-i audio=\" in the template.";
+                return null;
+            }
+            dropped.UnionWith(texts.Where(t => t.Value.Length == 0).Select(t => t.Key));
             foreach (var group in groups)
                 foreach (var part in group)
                     foreach (Match m in Placeholder.Matches(part.Text))
@@ -111,8 +117,9 @@ namespace DH1RK
                     }
             foreach (var part in Parts.Where(p => p.Enabled && !dropped.Contains(p)))
             {
-                bool ownQuotes = part.Quote || part.Text.Contains("\"");
-                string token = Placeholder.Replace(part.Text, m =>
+                string text = texts.TryGetValue(part, out var replaced) ? replaced : part.Text;
+                bool ownQuotes = part.Quote || text.Contains("\"");
+                string token = Placeholder.Replace(text, m =>
                 {
                     string value = values[m.Groups[1].Value] ?? "";
                     if (part.Quote || !QuotedValues.Contains(m.Groups[1].Value)) return value;   // Quote maskiert unten selbst
