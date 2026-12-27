@@ -73,6 +73,17 @@ contain the values of the author's station and **can be far too high for yours**
 
 The supplied profiles are work in progress and a starting point only. Check every profile before you use it.
 
+## LipSync: set the Audio Delay
+
+`defaults\LipSync_Testsignal.mp4` flashes and beeps at the same instant every 2 s. [OpenReceiver](https://github.com/DH1RK/OpenReceiver) measures the offset between the two.
+
+1. Add the file as a media source in OBS or vMix and let it loop. Its sound must take the same way to OpenTransmitter as your programme (in OBS with a monitoring device: switch on monitoring for this source).
+2. Transmit with the profile you want to adjust and receive your own signal in OpenReceiver.
+3. Read **LipSync** on its **TS Info** tab.
+4. Sound *late*: lower **Audio Delay** by that much. Sound *early*: raise it. Save the profile.
+
+Camera and microphone are not part of this measurement. A difference between the two is corrected at the microphone, not with Audio Delay.
+
 ## Tested
 
 Transmitting with a LibreSDR; NVIDIA (H.264, H.265, AV1) and software encoders on Windows 11. PlutoDVB2 support is new and

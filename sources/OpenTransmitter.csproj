@@ -196,7 +196,6 @@
     <Compile Include="CommandTemplate.cs" />
     <Compile Include="ParamNames.cs" />
     <Compile Include="PartList.cs" />
-    <Compile Include="TestSignal.cs" />
     <Compile Include="PlutoPrograms.cs" />
     <Compile Include="DeviceScan.cs" />
     <Compile Include="ButtonGrid.cs" />
@@ -281,8 +280,7 @@
     <Content Include="defaults\profiles\*.json">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
-    <Content Include="..\images\OpenTransmitter.png">
-      <Link>defaults\OpenTransmitter.png</Link>
+    <Content Include="defaults\LipSync_Testsignal.mp4">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Content>
     <Content Include="pluto_channels.txt">
