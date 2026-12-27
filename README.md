@@ -1,6 +1,6 @@
 # <img src="images/OpenTransmitter.png" alt="" width="48" align="center"> OpenTransmitter
 
-**Release R01.01**
+**Release R01.02**
 
 A Windows app for amateur radio digital TV (DATV): it encodes camera and microphone with ffmpeg and sends the
 transport stream to an SDR, which transmits it as DVB-S2 (for example to QO-100).
@@ -57,7 +57,7 @@ Neither is included; download them before the first start.
 4. **Control**, group "FFMPEG settings": choose video and audio device.
 5. Tab **Command**: check the path of ffmpeg.
 6. Tab **Profile**: pick codec and hardware, then a profile. Check the result with **LOC** first.
-7. Press **PTT** to transmit.
+7. Press **PTT** to transmit. PTT is locked while the chosen channel is occupied in the reception spectrum.
 
 ## Drive level
 
