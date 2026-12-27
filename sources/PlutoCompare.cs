@@ -148,15 +148,15 @@ namespace DH1RK
         {
             NumericUpDown nud = name == "PRF_DRV" ? NudDrv : name == "PRF_GOP" ? NudGop : name == "PRF_VideoUsage" ? NudVideoUsage
                 : name == "PRF_FPS" ? NudFps : name == "PRF_PcrPeriod" ? NudPcrPeriod : name == "PRF_PatPeriod" ? NudPatPeriod
-                : name == "PRF_VideoSync" ? NudVsyncPeriod : name == "PRF_Quantification" ? NudQf
+                : name == "PRF_AudioDelay" ? NudAudioDelay : name == "PRF_Quantification" ? NudQf
                 : name == "PRF_MaxDelay" ? NudMaxDelay : name == "PRF_Lookahead" ? NudLookahead : name == "PRF_BufSize" ? NudBufSize : null;
             min = max = 0;
             integer = false;
             if (nud == null) return false;
-            decimal factor = name == "PRF_VideoSync" || name == "PRF_PatPeriod" ? 0.001m : 1m;   // Maske in ms, Datei in s
+            decimal factor = name == "PRF_AudioDelay" || name == "PRF_PatPeriod" ? 0.001m : 1m;   // Maske in ms, Datei in s
             min = nud.Minimum * factor;
             max = nud.Maximum * factor;
-            integer = name != "PRF_DRV" && name != "PRF_PatPeriod" && name != "PRF_VideoSync" && name != "PRF_MaxDelay" && name != "PRF_BufSize";
+            integer = name != "PRF_DRV" && name != "PRF_PatPeriod" && name != "PRF_AudioDelay" && name != "PRF_MaxDelay" && name != "PRF_BufSize";
             return true;
         }
 

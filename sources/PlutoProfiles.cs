@@ -82,8 +82,8 @@ namespace DH1RK
                 SetNud(NudVideoUsage, p.VideoUsage);
                 SetNud(NudFps, p.Fps);
                 SetNud(NudPcrPeriod, p.PcrPeriod);
-                SetNud(NudPatPeriod, VsyncSecToMs(p.PatPeriod));
-                SetNud(NudVsyncPeriod, VsyncSecToMs(p.VideoSync));
+                SetNud(NudPatPeriod, SecToMs(p.PatPeriod));
+                SetNud(NudAudioDelay, SecToMs(p.AudioDelay));
                 SetNud(NudQf, p.Qf);
                 ChkPilots.Checked = p.Pilots;
                 ChkShortFrame.Checked = p.ShortFrame;
@@ -144,7 +144,7 @@ namespace DH1RK
 
         /// <summary>Wert in den Bereich des NumericUpDown klemmen - eine handeditierte JSON-Datei darf
         /// nicht per ArgumentOutOfRangeException den Profilklick abbrechen.</summary>
-        private static decimal VsyncSecToMs(decimal seconds) => Math.Round(seconds * 1000m);
+        private static decimal SecToMs(decimal seconds) => Math.Round(seconds * 1000m);
 
         private static void SetNud(NumericUpDown nud, decimal value)
         {
@@ -181,7 +181,7 @@ namespace DH1RK
                 Fps = (int)NudFps.Value,
                 PcrPeriod = (int)NudPcrPeriod.Value,
                 PatPeriod = NudPatPeriod.Value / 1000m,
-                VideoSync = NudVsyncPeriod.Value / 1000m,
+                AudioDelay = NudAudioDelay.Value / 1000m,
                 Qf = (int)NudQf.Value,
                 MaxDelay = encoder == "AV1" ? NudAv1Delay.Value : NudMaxDelay.Value,
                 Lookahead = EncoderHardware.UsesNvencFields(encoder) ? (int)NudLookahead.Value : (int?)null,
@@ -191,7 +191,7 @@ namespace DH1RK
         }
 
         /// <summary>Button "Save" (links neben DEF): schreibt die aktuellen Werte aus "Einstellungen" -
-        /// inkl. Modulation/FEC und Video Sync - als Eintrag des zuletzt gewaehlten Profils fuer den
+        /// inkl. Modulation/FEC und Audio Delay - als Eintrag des zuletzt gewaehlten Profils fuer den
         /// aktiven Encoder in dessen Datei. Die SR bleibt fest (ID des Profil-Buttons).</summary>
         private void BtnSaveProfile_Click(object sender, EventArgs e)
         {
@@ -511,7 +511,7 @@ namespace DH1RK
                 { ChkStereo, "PRF_AudioChannels" }, { CmbAudioCodec, "PRF_AudioCodec" }, { CmbVideoSize, "PRF_VideoSize" }, { _cmbPixFmt, "PRF_PixelFormat" },
                 { CmbDatvRolloff, "PRF_Rolloff" }, { ChkPilots, "PRF_Pilots" }, { ChkShortFrame, "PRF_ShortFrame" }, { NudDrv, "PRF_DRV + DEV_DrvDelta\n0 dB is the maximum of the device (tx/gain)" },
                 { NudGop, "PRF_GOP" }, { NudVideoUsage, "PRF_VideoUsage" }, { NudFps, "PRF_FPS" }, { NudPcrPeriod, "PRF_PcrPeriod" },
-                { NudPatPeriod, "PRF_PatPeriod" }, { NudVsyncPeriod, "PRF_VideoSync" }, { NudQf, "PRF_Quantification" },
+                { NudPatPeriod, "PRF_PatPeriod" }, { NudAudioDelay, "PRF_AudioDelay" }, { NudQf, "PRF_Quantification" },
                 { NudLookahead, "PRF_Lookahead" }, { NudMaxDelay, "PRF_MaxDelay" }, { NudAv1Delay, "PRF_MaxDelay" }, { NudBufSize, "PRF_BufSize" },
                 { NudVvcGopSize, "PRF_VvcGopSize" }, { TxtVideoRateUsed, "CAL_VideoRate" }, { TxtTsRateUsed, "CAL_MuxRate" },
                 { txtOpCall, "STA_Callsign" }, { txtProvName, "STA_Provider" }, { txtOpLocator, "STA_Locator" },
@@ -538,7 +538,7 @@ namespace DH1RK
             _profileFieldControls = new Control[]
             {
                 CmbDatvMode, CmbAudioSr, CmbAudioBr, CmbAudioCodec, ChkStereo, CmbVideoSize, CmbDatvRolloff,
-                NudDrv, NudGop, NudVideoUsage, NudFps, NudPcrPeriod, NudPatPeriod, NudVsyncPeriod, NudQf,
+                NudDrv, NudGop, NudVideoUsage, NudFps, NudPcrPeriod, NudPatPeriod, NudAudioDelay, NudQf,
                 NudLookahead, NudMaxDelay, NudBufSize, NudVvcGopSize, NudAv1Delay, _cmbPixFmt, ChkPilots, ChkShortFrame,
             };
             foreach (var c in _profileFieldControls)
@@ -664,8 +664,8 @@ namespace DH1RK
             NudFps.Value = FPS;
             NudQf.Value = QuantificationParameter;
             NudPcrPeriod.Value = PCR_period;
-            NudPatPeriod.Value = VsyncSecToMs((decimal)PAT_period);
-            SetNud(NudVsyncPeriod, VsyncSecToMs((decimal)V_sync));
+            NudPatPeriod.Value = SecToMs((decimal)PAT_period);
+            SetNud(NudAudioDelay, SecToMs((decimal)AudioDelaySec));
             SetNud(NudLookahead, RcLookahead);
             SetNud(NudMaxDelay, MaxDelaySec);
             SetNud(NudBufSize, BufSizeSec);
