@@ -81,6 +81,13 @@ namespace DH1RK
                         "Pluto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
+                // the channel may have been taken while waiting for the queue
+                string occupied = OccupiedChannel();
+                if (occupied != null)
+                {
+                    Log.Warning("PTT nicht eingeschaltet: Kanal belegt, {Field}", occupied);
+                    return;
+                }
                 Log.Information("PTT ein nach {Seconds:0.0} s Warten, Queue {Queue} Frames ({Result})", seconds, TezukaMqtt.QueueFrames, result);
                 await SendPttAsync(true, wait.Token);
             }
@@ -221,14 +228,24 @@ namespace DH1RK
         private bool PttGateOpen()
         {
             // Kanal- und VideoBuffer-Pruefung gibt es beim Tezuka nicht - hier genuegt ein laufender ffmpeg.
-            return FfmpegActive;
+            return FfmpegActive && OccupiedChannel() == null;
+        }
+
+        // #7: the red field of the reception spectrum which the chosen channel overlaps, null: free or not known.
+        // Only asked before switching on - while transmitting the own signal is in the spectrum.
+        private string OccupiedChannel()
+        {
+            if (_spectrumWidget == null || _markerDownlinkMHz == null) return null;
+            if (!double.TryParse(CmbDatvSr.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double sr)) return null;
+            return _spectrumWidget.OccupiedBy(_markerDownlinkMHz.Value, sr);
         }
 
         private string PttGateReason()
         {
             if (CurrentDevice()?.RxOnly == true) return "This device is \"RX only\" (tab Control)";
             if (!_plutoReachable) return "Tezuka not reachable (MQTT/callsign)";
-            return "PTT locked: ffmpeg is not running";
+            if (!FfmpegActive) return "PTT locked: ffmpeg is not running";
+            return "PTT locked: channel occupied, " + OccupiedChannel();
         }
 
         private void UpdatePttGate()
@@ -240,7 +257,8 @@ namespace DH1RK
                 Log.Debug("PTT-Button {State} ({Reason})", allow ? "freigegeben" : "gesperrt", allow ? "ok" : PttGateReason());
             }
             _pttTip.SetToolTip(btnPTT, !allow ? PttGateReason()
-                : _pttWait != null ? "waiting for the Tezuka to empty its queue\nClick: cancel" : "");
+                : _pttWait != null ? "waiting for the Tezuka to empty its queue\nClick: cancel"
+                : !_pttOn && _spectrumWidget?.HasOccupancy != true ? "No reception spectrum: the channel is not checked" : "");
         }
 
         private bool _onAirPollBusy;

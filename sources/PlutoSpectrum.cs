@@ -175,6 +175,9 @@ namespace DH1RK
         private readonly List<SpectrumCell> _cells;
         private readonly QoSpectrumSocket _socket = new QoSpectrumSocket();
         private ushort[] _fft;
+        private DateTime _fftAt;
+        private const int NarrowRow = 1;           // the row 500/333/250 KS
+        private const int StaleSeconds = 10;       // without new data for this long the occupancy is not known
         private Bitmap _bmp;
 
         private static readonly Color SpectrumTop = Color.FromArgb(255, 4, 16, 28);
@@ -287,7 +290,7 @@ namespace DH1RK
 
             // CheckForIllegalCrossThreadCalls ist app-weit deaktiviert (PlutoForm-Konstruktor) - direkte
             // Zuweisung aus dem WebSocket-Hintergrundthread ist hier bewusst wie im Rest der App gehalten.
-            _socket.OnData = data => { _fft = data; Render(); };
+            _socket.OnData = data => { _fft = data; _fftAt = DateTime.UtcNow; Render(); };
             // Statt einer Textzeile ("QO-100 WB Spektrum: verbunden") faerbt sich der 1px-Rahmen um das
             // Spektrum gruen/rot - testweise, siehe PlutoForm.cs (pnlSpectrumFrame).
             _socket.ConnectionStatusChanged += (s, connected) =>
@@ -298,6 +301,26 @@ namespace DH1RK
         }
 
         public void Stop() => _socket.Stop();
+
+        /// <summary>True while the spectrum delivers data: only then the red fields say anything.</summary>
+        public bool HasOccupancy => _fft != null && _pic.Width > 0 && (DateTime.UtcNow - _fftAt).TotalSeconds < StaleSeconds;
+
+        /// <summary>The red field which a transmission on this frequency and symbol rate would overlap (PTT lock, #7), or null.
+        /// Red fields of the finest and of the 500/333/250 KS row count. The wide row does not: it turns red from a narrow
+        /// signal at its centre and would lock 2 MHz; a signal inside a wide channel is found by the finest row.</summary>
+        public string OccupiedBy(double downlinkMHz, double symbolRateKs)
+        {
+            if (!HasOccupancy) return null;
+            RecomputeLayout();
+            double half = symbolRateKs / 2000.0;
+            foreach (var cell in _cells.Where(c => c.Row >= NarrowRow).OrderBy(c => c.Row))
+            {
+                double cellHalf = cell.Entries[0].SymbolRateKs / 2000.0;
+                if (Math.Abs(cell.DownlinkMHz - downlinkMHz) >= half + cellHalf - 0.001) continue;   // neighbours only touch
+                if (IsOccupied(cell)) return cell.Entries[0].Id + " (" + cell.DownlinkMHz.ToString("0.000", CultureInfo.InvariantCulture) + ")";
+            }
+            return null;
+        }
 
         /// <summary>Gruppiert die Kanal-Liste in 3 Zeilen; Eintraege mit (fast) identischer
         /// Downlink-Position innerhalb derselben Zeile teilen sich eine Zelle (z.B. 500KS9/333KS9/250KS9).</summary>
