@@ -144,8 +144,10 @@ namespace DH1RK
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "OpenTransmitter";
             // Taskleiste + Fenster-Titelleiste - ApplicationIcon (csproj) deckt nur das exe-Icon im
-            // Explorer ab, waehrend die App laeuft zeigt Windows das hier gesetzte Form.Icon (hier: das Icon der exe selbst).
-            this.Icon = System.Drawing.Icon.ExtractAssociatedIcon(System.Windows.Forms.Application.ExecutablePath);
+            // Explorer ab, waehrend die App laeuft zeigt Windows das hier gesetzte Form.Icon. ExtractAssociatedIcon liefert nur
+            // 32x32, ein Dock zeigt das unscharf (#20): deshalb die 128er Groesse aus der eingebetteten Icon-Datei.
+            using (var stream = typeof(PlutoForm).Assembly.GetManifestResourceStream("WindowIcon.ico"))
+                this.Icon = new System.Drawing.Icon(stream, 128, 128);
             this.Load += new System.EventHandler(this.PlutoForm_Load);
             this.tabControlMain.ResumeLayout(false);
             this.tabPagePrograms.ResumeLayout(false);
