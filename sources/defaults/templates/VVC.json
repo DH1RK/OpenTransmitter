@@ -51,8 +51,8 @@
       "Quote": true
     },
     {
-      "Name": "Video sync",
-      "Text": "-itsoffset {PRF_VideoSync}",
+      "Name": "Audio delay",
+      "Text": "-itsoffset {PRF_AudioDelay}",
       "Enabled": true,
       "Attach": false,
       "Quote": false

@@ -12,7 +12,7 @@ namespace DH1RK
     internal sealed class FfmpegArgs
     {
         public string VideoDevice, AudioDevice;
-        public string VSync;            // -itsoffset (schon als "0.000" formatiert)
+        public string AudioDelay;       // -itsoffset vor dem Audio-Eingang (schon als "0.000" formatiert)
         public string PatPeriod;        // -pat_period (schon als "0.0" formatiert)
         public object Size;             // z.B. "1280x720"
         public double VideoRate;        // -b:v
@@ -54,7 +54,7 @@ namespace DH1RK
 
             return new Dictionary<string, string>
             {
-                ["SRC_VideoDevice"] = VideoDevice, ["SRC_AudioDevice"] = AudioDevice, ["PRF_VideoSync"] = VSync,
+                ["SRC_VideoDevice"] = VideoDevice, ["SRC_AudioDevice"] = AudioDevice, ["PRF_AudioDelay"] = AudioDelay,
                 ["PRF_VideoSize"] = S(Size), ["CAL_VideoRate"] = S(VideoRate), ["CAL_MaxRate"] = S(maxRate), ["CAL_MbrKbit"] = S((int)(VideoRate / 1000.0 * 0.93)), ["CAL_MuxRate"] = S(MuxRate),
                 ["PRF_FPS"] = S(Fps), ["PRF_GOP"] = S(Gop), ["CAL_Threads"] = S(Threads), ["PRF_Preset"] = Preset,
                 ["PRF_PixelFormat"] = pixFmt, ["CAL_CodecProfile"] = profile,

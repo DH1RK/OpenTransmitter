@@ -111,16 +111,16 @@ namespace DH1RK
             NudPcrPeriod.ValueChanged += (s, e) => PCR_period = (int)NudPcrPeriod.Value;
 
             // UI in ms (50-ms-Schritte); intern (PAT_period, Profil-JSON, ffmpeg-Argument) bleibt es in Sekunden.
-            NudPatPeriod = AddNumRow(grpNum, "PAT period [ms]", 0, 10000, VsyncSecToMs((decimal)PAT_period), 0);
+            NudPatPeriod = AddNumRow(grpNum, "PAT period [ms]", 0, 10000, SecToMs((decimal)PAT_period), 0);
             NudPatPeriod.Increment = 50;
             UseExactWheelStep(NudPatPeriod);
             NudPatPeriod.ValueChanged += (s, e) => PAT_period = (double)(NudPatPeriod.Value / 1000m);
 
-            // UI in ms (25-ms-Schritte); intern (V_sync, Profil-JSON, ffmpeg-Argument) bleibt es in Sekunden.
-            NudVsyncPeriod = AddNumRow(grpNum, "Video Sync [ms]", 0, 5000, VsyncSecToMs((decimal)V_sync), 0);
-            NudVsyncPeriod.Increment = 25;
-            UseExactWheelStep(NudVsyncPeriod);
-            NudVsyncPeriod.ValueChanged += (s, e) => V_sync = (double)(NudVsyncPeriod.Value / 1000m);
+            // UI in ms (25-ms-Schritte); intern (AudioDelaySec, Profil-JSON, ffmpeg-Argument) bleibt es in Sekunden.
+            NudAudioDelay = AddNumRow(grpNum, "Audio Delay [ms]", 0, 5000, SecToMs((decimal)AudioDelaySec), 0);
+            NudAudioDelay.Increment = 25;
+            UseExactWheelStep(NudAudioDelay);
+            NudAudioDelay.ValueChanged += (s, e) => AudioDelaySec = (double)(NudAudioDelay.Value / 1000m);
 
             NudQf = AddNumRow(grpNum, "Quantification", 0, 51, QuantificationParameter, 0);
             UseExactWheelStep(NudQf);

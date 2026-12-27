@@ -582,7 +582,7 @@ namespace DH1RK
             var a = new FfmpegArgs
             {
                 VideoDevice = SelectedVideoName(), AudioDevice = SelectedAudioValue(), Preset = _profilePreset ?? ProfileValues.DefaultPresetFor(encoder),
-                VSync = V_sync.ToString("0.000", inv), PatPeriod = PAT_period.ToString("0.###", inv), Size = CmbVideoSize.SelectedItem,
+                AudioDelay = AudioDelaySec.ToString("0.000", inv), PatPeriod = PAT_period.ToString("0.###", inv), Size = CmbVideoSize.SelectedItem,
                 VideoRate = video, MuxRate = muxRate, Fps = FPS, Gop = GOP, Threads = FFMPEG_ThreadCount, PcrPeriod = PCR_period,
                 AudioBitRate = AudioBitRate, AudioSampleRate = AudioSampleRate, AudioChannels = channels, AudioCodec = CmbAudioCodec.Text,
                 Lookahead = RcLookahead, MaxDelay = encoder == "AV1" ? NudAv1Delay.Value : MaxDelaySec, BufSize = BufSizeSec, VvcGopSize = VvcGopSize,

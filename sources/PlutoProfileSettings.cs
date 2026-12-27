@@ -56,8 +56,8 @@ namespace DH1RK
         public decimal PatPeriod;
         [JsonProperty("PRF_Quantification")]
         public int Qf = 38;
-        [JsonProperty("PRF_VideoSync")]
-        public decimal VideoSync = DefaultVideoSync;
+        [JsonProperty("PRF_AudioDelay")]
+        public decimal AudioDelay = DefaultAudioDelay;
         /// <summary>-max_delay in Sekunden.</summary>
         [JsonProperty("PRF_MaxDelay")]
         public decimal MaxDelay;
@@ -74,7 +74,7 @@ namespace DH1RK
         public int? VvcGopSize;
 
         public const decimal DefaultMaxDelay = 1.5m, DefaultMaxDelayVvc = 3.0m, DefaultMaxDelayAv1 = 3.0m, DefaultBufSize = 2.0m;
-        public const decimal DefaultVideoSync = 1.2m;
+        public const decimal DefaultAudioDelay = 1.2m;
         public const int DefaultVvcGopSize = 32;
 
         /// <summary>Bewertung durch den Benutzer, eines von <see cref="States"/>. Kein Sendewert (nicht in SameAs).</summary>
@@ -111,7 +111,7 @@ namespace DH1RK
                 && VideoSize == o.VideoSize && PixelFormat == o.PixelFormat && Preset == o.Preset && Rolloff == o.Rolloff
                 && Pilots == o.Pilots && ShortFrame == o.ShortFrame && Drv == o.Drv && Gop == o.Gop
                 && VideoUsage == o.VideoUsage && Fps == o.Fps && PcrPeriod == o.PcrPeriod
-                && PatPeriod == o.PatPeriod && Qf == o.Qf && VideoSync == o.VideoSync
+                && PatPeriod == o.PatPeriod && Qf == o.Qf && AudioDelay == o.AudioDelay
                 && MaxDelay == o.MaxDelay && Lookahead == o.Lookahead && BufSize == o.BufSize && VvcGopSize == o.VvcGopSize;
         }
     }
@@ -255,7 +255,7 @@ namespace DH1RK
         private static IEnumerable<string> Required(string encoder)
         {
             var names = new List<string> { "PRF_Mode", "PRF_AudioSampleRate", "PRF_AudioBitRate", "PRF_AudioChannels", "PRF_AudioCodec", "PRF_VideoSize", "PRF_PixelFormat", "PRF_Preset",
-                "PRF_Rolloff", "PRF_Pilots", "PRF_ShortFrame", "PRF_DRV", "PRF_GOP", "PRF_VideoUsage", "PRF_FPS", "PRF_PcrPeriod", "PRF_PatPeriod", "PRF_Quantification", "PRF_VideoSync", "PRF_MaxDelay" };
+                "PRF_Rolloff", "PRF_Pilots", "PRF_ShortFrame", "PRF_DRV", "PRF_GOP", "PRF_VideoUsage", "PRF_FPS", "PRF_PcrPeriod", "PRF_PatPeriod", "PRF_Quantification", "PRF_AudioDelay", "PRF_MaxDelay" };
             if (EncoderHardware.UsesNvencFields(encoder)) names.AddRange(new[] { "PRF_Lookahead", "PRF_BufSize" });
             if (encoder == "VVC") names.Add("PRF_VvcGopSize");
             return names;

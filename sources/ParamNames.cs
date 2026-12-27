@@ -16,14 +16,15 @@ namespace DH1RK
             { "PixelFormat", "PRF_PixelFormat" }, { "Preset", "PRF_Preset" }, { "Rolloff", "PRF_Rolloff" }, { "Pilots", "PRF_Pilots" },
             { "ShortFrame", "PRF_ShortFrame" }, { "Drv", "PRF_DRV" }, { "Gop", "PRF_GOP" }, { "VideoUsage", "PRF_VideoUsage" }, { "Fps", "PRF_FPS" },
             { "PcrPeriod", "PRF_PcrPeriod" }, { "PatPeriod", "PRF_PatPeriod" }, { "Qf", "PRF_Quantification" },
-            { "VideoSync", "PRF_VideoSync" }, { "MaxDelay", "PRF_MaxDelay" }, { "Lookahead", "PRF_Lookahead" }, { "BufSize", "PRF_BufSize" },
+            { "VideoSync", "PRF_AudioDelay" }, { "PRF_VideoSync", "PRF_AudioDelay" }, { "MaxDelay", "PRF_MaxDelay" }, { "Lookahead", "PRF_Lookahead" }, { "BufSize", "PRF_BufSize" },
             { "VvcGopSize", "PRF_VvcGopSize" },
         };
 
         /// <summary>Vorlagen: frueherer Platzhalter -> heutiger.</summary>
         private static readonly Dictionary<string, string> Placeholders = new Dictionary<string, string>
         {
-            { "VideoDevice", "SRC_VideoDevice" }, { "AudioDevice", "SRC_AudioDevice" }, { "VideoSync", "PRF_VideoSync" },
+            { "VideoDevice", "SRC_VideoDevice" }, { "AudioDevice", "SRC_AudioDevice" }, { "VideoSync", "PRF_AudioDelay" },
+            { "PRF_VideoSync", "PRF_AudioDelay" },
             { "VideoSize", "PRF_VideoSize" }, { "VideoRate", "CAL_VideoRate" }, { "MaxRate", "CAL_MaxRate" }, { "MuxRate", "CAL_MuxRate" },
             { "Fps", "PRF_FPS" }, { "Gop", "PRF_GOP" }, { "Threads", "CAL_Threads" }, { "PRF_Threads", "CAL_Threads" }, { "Preset", "PRF_Preset" },
             { "PixelFormat", "PRF_PixelFormat" }, { "CodecProfile", "CAL_CodecProfile" }, { "Lookahead", "PRF_Lookahead" },

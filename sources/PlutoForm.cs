@@ -103,7 +103,7 @@ namespace DH1RK
         internal ComboBox CmbStreamMode, CmbDatvMode, CmbDatvSr, CmbAudioSr, CmbAudioBr, CmbVideoSize, CmbDatvRolloff;
         internal CheckBox ChkStereo;   // hinter "Audio SR": an = Stereo, aus = Mono
         internal ComboBox CmbAudioCodec;   // hinter "Audio BR"
-        internal NumericUpDown NudDrv, NudGop, NudVideoUsage, NudFps, NudPcrPeriod, NudPatPeriod, NudVsyncPeriod, NudQf;
+        internal NumericUpDown NudDrv, NudGop, NudVideoUsage, NudFps, NudPcrPeriod, NudPatPeriod, NudAudioDelay, NudQf;
         internal TextBox TxtTsRateUsed, TxtVideoRateUsed;
         internal TextBox TxtTsRateNeed, TxtVideoRateNeed;   // hinter den "Used"-Feldern: was die Einstellung braucht
         internal Label LblGopTime;   // hinter "GOP": GOP / FPS in Sekunden
@@ -137,7 +137,7 @@ namespace DH1RK
         internal int FPS { get; set; } = 25;
         internal int PCR_period { get; set; } = 10;
         internal double PAT_period { get; set; } = 0.1;
-        internal double V_sync { get; set; } = 1.2;
+        internal double AudioDelaySec { get; set; } = 1.2;
         // Threads fuer die Software-Encoder: eine Eigenschaft des PCs, nicht des Profils (CAL_Threads = Kerne - freigehaltene)
         internal int FFMPEG_ThreadCount => Math.Max(1, PhysicalCores - (_localSettings?.CoresFree ?? 2));
         internal int QuantificationParameter { get; set; } = 38;
