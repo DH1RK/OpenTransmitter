@@ -315,6 +315,10 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="OpenTransmitter.ico" />
+    <EmbeddedResource Include="OpenTransmitter.ico">
+      <Link>Resources\WindowIcon.ico</Link>
+      <LogicalName>WindowIcon.ico</LogicalName>
+    </EmbeddedResource>
     <None Include="Resources\OpenTransmitter.ico" />
   </ItemGroup>
   <ItemGroup>
