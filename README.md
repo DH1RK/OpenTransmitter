@@ -33,7 +33,7 @@ If you use and enjoy OpenTransmitter and would like to support the development, 
 | What | Notes |
 |---|---|
 | Windows 10 or 11, 64 bit | .NET Framework 4.7.2 or newer |
-| SDR | Tezuka firmware (LibreSDR, PlutoSky and other Pluto type devices) or PlutoDVB2; controlled over MQTT only |
+| SDR | Pluto-compatible SDR with Zynq 7020 and Tezuka firmware (e.g. LibreSDR, PlutoSky 7020, AntSDR E200/E310, SignalSDR Pro), or a Pluto with Zynq 7010 (e.g. Pluto Rev. B) with PlutoDVB2; controlled over MQTT only. Tezuka cannot transmit DATV on a Zynq 7010. |
 | [ffmpeg](https://ffmpeg.org/download.html) | Windows builds: [gyan.dev](https://www.gyan.dev/ffmpeg/builds/), take a **full** build (H.266 needs `libvvenc`) |
 | [TSDuck](https://tsduck.io/) (`tsp.exe`) | AV1 only |
 
