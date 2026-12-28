@@ -1,6 +1,6 @@
 ## R01.02 - PTT lock on occupied channels, LipSync
 
-**Requirements:** Windows 10 or 11 (64 bit), .NET Framework 4.7.2 or newer, an SDR with Tezuka firmware or PlutoDVB2, ffmpeg (full build) and, for AV1 only, TSDuck; details in `README.md`.
+**Requirements:** Windows 10 or 11 (64 bit), .NET Framework 4.7.2 or newer, a Pluto-compatible SDR (Zynq 7020 with Tezuka firmware, or Zynq 7010 with PlutoDVB2), ffmpeg (full build) and, for AV1 only, TSDuck; details in `README.md`.
 
 **Update from R01.01:** unpack the zip into the same folder. Your settings and profiles in `userdata` are kept, **including their Audio Delay** (see below).
 
@@ -34,7 +34,7 @@ Since R01.01:
 
 ## R01.01 - H.264 as a fourth codec
 
-**Requirements:** Windows 10 or 11 (64 bit), .NET Framework 4.7.2 or newer, an SDR with Tezuka firmware or PlutoDVB2, ffmpeg (full build) and, for AV1 only, TSDuck; details in `README.md`.
+**Requirements:** Windows 10 or 11 (64 bit), .NET Framework 4.7.2 or newer, a Pluto-compatible SDR (Zynq 7020 with Tezuka firmware, or Zynq 7010 with PlutoDVB2), ffmpeg (full build) and, for AV1 only, TSDuck; details in `README.md`.
 
 **Update from R01.00:** delete the folder `defaults` in the old installation, then unpack the zip into the same folder. Your settings and profiles in `userdata` are kept.
 
@@ -55,7 +55,7 @@ Since R01.00:
 
 ## R01.00 - first public release
 
-**Requirements:** Windows 10 or 11 (64 bit), .NET Framework 4.7.2 or newer, an SDR with Tezuka firmware or PlutoDVB2, ffmpeg (full build) and, for AV1 only, TSDuck; details in `README.md`.
+**Requirements:** Windows 10 or 11 (64 bit), .NET Framework 4.7.2 or newer, a Pluto-compatible SDR (Zynq 7020 with Tezuka firmware, or Zynq 7010 with PlutoDVB2), ffmpeg (full build) and, for AV1 only, TSDuck; details in `README.md`.
 
 - **DVB-S2 transmitter for amateur radio DATV** with H.265, H.266 and AV1 (software and graphics card encoders)
 - **Profiles** per symbol rate, modulation and FEC; editable ffmpeg command templates
