@@ -248,6 +248,24 @@
     <Compile Include="PlutoToolCheck.cs" />
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <EmbeddedResource Include="Resources\signs\hand.png">
+      <LogicalName>DH1RK.sign_hand.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\signs\like.png">
+      <LogicalName>DH1RK.sign_like.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\signs\heart.png">
+      <LogicalName>DH1RK.sign_heart.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\signs\applause.png">
+      <LogicalName>DH1RK.sign_applause.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\signs\laugh.png">
+      <LogicalName>DH1RK.sign_laugh.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\signs\surprised.png">
+      <LogicalName>DH1RK.sign_surprised.png</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Resources\red_led_on_small.png">
       <LogicalName>DH1RK.red_led_on_small.png</LogicalName>
     </EmbeddedResource>

@@ -14,7 +14,9 @@ namespace DH1RK
         private const int EitMaxLength = 256;
         private EitRelay _eitRelay = new EitRelay(18310);   // Port aus den Einstellungen: EitRoute
         private RichTextBox _rtbEit;
-        private Button _btnEitUpdate, _btnEitClear, _btnEitHand;
+        private Button _btnEitUpdate, _btnEitClear;
+        private FlowLayoutPanel _eitSigns;   // die Zeichen wie in Teams
+        private readonly ToolTip _eitSignTips = new ToolTip();
         private CheckBox _chkEit;
         private Label _lblEitStatus;
         private bool _eitInPath;   // der laufende Encoder sendet ueber das Relais
@@ -103,15 +105,36 @@ namespace DH1RK
             grp.Controls.Add(flow);
             _btnEitUpdate = AddProfileButton(flow, "Update", (s, e) => SendEit());
             _btnEitClear = AddProfileButton(flow, "Clear", (s, e) => ClearEit());
-            _btnEitHand = AddProfileButton(flow, "Raise hand", (s, e) => SendEitCommand(EitCommand.RaiseHand));
             _lblEitStatus = new Label { AutoSize = true, ForeColor = ThemeText, Margin = new Padding(10, 12, 0, 0) };
             flow.Controls.Add(_lblEitStatus);
-            grp.Height = flow.Bottom + 12;
+
+            // Zeichen an die Empfaenger (#23), OpenReceiver blendet sie kurz ueber dem Bild ein
+            _eitSigns = new FlowLayoutPanel { Left = 10, Top = flow.Bottom, Width = grp.ClientSize.Width - 20, Height = ConnectButtonHeight + 14 };
+            grp.Controls.Add(_eitSigns);
+            AddEitSign("hand", "Raise hand", EitCommand.RaiseHand);
+            AddEitSign("like", "Like", EitCommand.Like);
+            AddEitSign("heart", "Heart", EitCommand.Heart);
+            AddEitSign("applause", "Applause", EitCommand.Applause);
+            AddEitSign("laugh", "Laugh", EitCommand.Laugh);
+            AddEitSign("surprised", "Surprised", EitCommand.Surprised);
+            grp.Height = _eitSigns.Bottom + 12;
 
             var timer = new Timer { Interval = 1000 };
             timer.Tick += (s, e) => ShowEitStatus();
             timer.Start();
             FormClosed += (s, e) => { timer.Stop(); _eitRelay.Dispose(); };
+        }
+
+        // Die Bilder sind "Fluent Emoji" von Microsoft (MIT, siehe THIRD-PARTY.md), wie in Teams
+        private void AddEitSign(string picture, string name, EitCommand command)
+        {
+            var button = AddProfileButton(_eitSigns, "", (s, e) => SendEitCommand(command));
+            using (var stream = typeof(PlutoForm).Assembly.GetManifestResourceStream("DH1RK.sign_" + picture + ".png"))
+            using (var image = Image.FromStream(stream))
+                button.Image = new Bitmap(image, ConnectButtonHeight - 2, ConnectButtonHeight - 2);
+            button.Width = button.Image.Width + 14;      // das Bild steht 7 vom Rand
+            button.Height = ConnectButtonHeight + 6;
+            _eitSignTips.SetToolTip(button, name);
         }
 
         /// <summary>Gespeicherten Stand anzeigen und uebernehmen (nach dem Laden der Einstellungen).</summary>
@@ -200,7 +223,7 @@ namespace DH1RK
         private void ShowEitEnabled()
         {
             bool on = _localSettings.EitEnabled;
-            _rtbEit.Enabled = _btnEitUpdate.Enabled = _btnEitClear.Enabled = _btnEitHand.Enabled = on;
+            _rtbEit.Enabled = _btnEitUpdate.Enabled = _btnEitClear.Enabled = _eitSigns.Enabled = on;
             ShowEitStatus();
         }
 

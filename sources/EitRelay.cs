@@ -20,7 +20,8 @@ namespace DH1RK
     /// ihn: Tag 0xF0, Laenge 8, "OTCM", Version 1, Kommando (EitCommand), Nummer (2 Byte, hoeherwertiges zuerst).
     /// Ein Kommando wird CommandTime lang wiederholt; der Empfaenger fuehrt jede Nummer nur einmal aus.
     /// </summary>
-    internal enum EitCommand : byte { Clear = 1, RaiseHand = 2 }
+    // die Zahlen sind Teil des Formats, OpenReceiver kennt dieselben
+    internal enum EitCommand : byte { Clear = 1, RaiseHand = 2, Like = 3, Heart = 4, Applause = 5, Laugh = 6, Surprised = 7 }
 
     internal sealed class EitRelay : IDisposable
     {
