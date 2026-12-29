@@ -15,6 +15,8 @@ namespace DH1RK
         private EitRelay _eitRelay = new EitRelay(18310);   // Port aus den Einstellungen: EitRoute
         private RichTextBox _rtbEit;
         private Button _btnEitUpdate, _btnEitClear;
+        private FlowLayoutPanel _eitSigns;   // die Zeichen wie in Teams
+        private readonly ToolTip _eitSignTips = new ToolTip();
         private CheckBox _chkEit;
         private Label _lblEitStatus;
         private bool _eitInPath;   // der laufende Encoder sendet ueber das Relais
@@ -105,12 +107,34 @@ namespace DH1RK
             _btnEitClear = AddProfileButton(flow, "Clear", (s, e) => ClearEit());
             _lblEitStatus = new Label { AutoSize = true, ForeColor = ThemeText, Margin = new Padding(10, 12, 0, 0) };
             flow.Controls.Add(_lblEitStatus);
-            grp.Height = flow.Bottom + 12;
+
+            // Zeichen an die Empfaenger (#23), OpenReceiver blendet sie kurz ueber dem Bild ein
+            _eitSigns = new FlowLayoutPanel { Left = 10, Top = flow.Bottom, Width = grp.ClientSize.Width - 20, Height = ConnectButtonHeight + 14 };
+            grp.Controls.Add(_eitSigns);
+            AddEitSign("hand", "Raise hand", EitCommand.RaiseHand);
+            AddEitSign("like", "Like", EitCommand.Like);
+            AddEitSign("heart", "Heart", EitCommand.Heart);
+            AddEitSign("applause", "Applause", EitCommand.Applause);
+            AddEitSign("laugh", "Laugh", EitCommand.Laugh);
+            AddEitSign("surprised", "Surprised", EitCommand.Surprised);
+            grp.Height = _eitSigns.Bottom + 12;
 
             var timer = new Timer { Interval = 1000 };
             timer.Tick += (s, e) => ShowEitStatus();
             timer.Start();
             FormClosed += (s, e) => { timer.Stop(); _eitRelay.Dispose(); };
+        }
+
+        // Die Bilder sind "Fluent Emoji" von Microsoft (MIT, siehe THIRD-PARTY.md), wie in Teams
+        private void AddEitSign(string picture, string name, EitCommand command)
+        {
+            var button = AddProfileButton(_eitSigns, "", (s, e) => SendEitCommand(command));
+            using (var stream = typeof(PlutoForm).Assembly.GetManifestResourceStream("DH1RK.sign_" + picture + ".png"))
+            using (var image = Image.FromStream(stream))
+                button.Image = new Bitmap(image, ConnectButtonHeight - 2, ConnectButtonHeight - 2);
+            button.Width = button.Image.Width + 14;      // das Bild steht 7 vom Rand
+            button.Height = ConnectButtonHeight + 6;
+            _eitSignTips.SetToolTip(button, name);
         }
 
         /// <summary>Gespeicherten Stand anzeigen und uebernehmen (nach dem Laden der Einstellungen).</summary>
@@ -137,13 +161,24 @@ namespace DH1RK
             ApplyEit();
         }
 
-        /// <summary>"Clear": nichts mehr senden.</summary>
+        /// <summary>"Clear": nichts mehr senden, und OpenReceiver loescht die Texte dieser Station.</summary>
         private void ClearEit()
         {
             if (_eitMessage.Length > 0) Log.Warning("EIT: Nachricht geloescht");
             _eitMessage = "";
             _localSettings.EitTime = "";
             ApplyEit();
+            SendEitCommand(EitCommand.Clear);
+        }
+
+        /// <summary>Kommando an OpenReceiver mitsenden (#23); braucht EIT und den laufenden Encoder.</summary>
+        private void SendEitCommand(EitCommand command)
+        {
+            if (!_localSettings.EitEnabled) return;
+
+            _eitRelay.Send(command);
+            Log.Warning("EIT: Kommando {Command}", command);
+            ShowEitStatus();
         }
 
         /// <summary>Gesendete Nachricht ans Relais geben und speichern.</summary>
@@ -188,7 +223,7 @@ namespace DH1RK
         private void ShowEitEnabled()
         {
             bool on = _localSettings.EitEnabled;
-            _rtbEit.Enabled = _btnEitUpdate.Enabled = _btnEitClear.Enabled = on;
+            _rtbEit.Enabled = _btnEitUpdate.Enabled = _btnEitClear.Enabled = _eitSigns.Enabled = on;
             ShowEitStatus();
         }
 
@@ -200,7 +235,7 @@ namespace DH1RK
             string status;
             if (!_localSettings.EitEnabled) status = encoderRuns && _eitInPath ? "off, takes effect with the next start (Restart)" : "off, the encoder sends straight to the target";
             else if (encoderRuns && !_eitInPath) status = "takes effect with the next start (Restart)";
-            else if (_eitMessage.Length == 0) status = "no message, nothing is sent";
+            else if (_eitMessage.Length == 0 && !_eitRelay.SendingCommand) status = "no message, nothing is sent";
             else if (!encoderRuns) status = "ready, will be sent with the next start";
             else if ((DateTime.UtcNow - _eitRelay.LastGuideUtc).TotalSeconds < 5) status = "being sent";
             else if ((DateTime.UtcNow - _eitRelay.LastReceivedUtc).TotalSeconds < 5) status = "stream is running, text not inserted yet";

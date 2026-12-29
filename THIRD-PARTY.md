@@ -4,6 +4,7 @@
 |---|---|---|
 | [OpenTuner](https://www.zr6tg.co.za/open-tuner/) (Tom, ZR6TG, and contributors), via [OpenReceiver](https://github.com/DH1RK/OpenReceiver) | settings storage and reception spectrum, adapted | GPL-3.0 |
 | [QO-100-WB-Live-Tune](https://github.com/m0dts/QO-100-WB-Live-Tune) by Rob Swinbank, M0DTS | template of the spectrum feed | see project |
+| [Fluent Emoji](https://github.com/microsoft/fluentui-emoji) (`sources\Resources\signs`) | pictures of the signs on the EIT tab | MIT, Copyright (c) Microsoft Corporation |
 | [MQTTnet](https://github.com/dotnet/MQTTnet) | MQTT | MIT |
 | [NAudio](https://github.com/naudio/NAudio) | audio devices | MIT |
 | [Newtonsoft.Json](https://github.com/JamesNK/Newtonsoft.Json) | JSON files | MIT |

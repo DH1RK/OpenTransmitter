@@ -14,7 +14,7 @@
   "PRF_Rolloff": "0.20",
   "PRF_Pilots": false,
   "PRF_ShortFrame": false,
-  "PRF_DRV": -6.5,
+  "PRF_DRV": -3.5,
   "PRF_GOP": 75,
   "PRF_VideoUsage": 70,
   "PRF_FPS": 25,

@@ -15,7 +15,14 @@ namespace DH1RK
     /// bleibt also gleich. Laesst der Encoder keine uebrig (AV1 fuellt den Kanal), gehen sie nach 2 s zusaetzlich
     /// in einem eigenen Datagramm mit (wenige kbit/s mehr). OpenTuner zeigt den Text als "TELE", OnAir in seinem Guide.
     /// Der Text kann im laufenden Betrieb geaendert werden (SetText).
+    ///
+    /// Kommandos an OpenReceiver (#23) stehen als privater Deskriptor im laufenden Eintrag, andere Empfaenger ueberlesen
+    /// ihn: Tag 0xF0, Laenge 8, "OTCM", Version 1, Kommando (EitCommand), Nummer (2 Byte, hoeherwertiges zuerst).
+    /// Ein Kommando wird CommandTime lang wiederholt; der Empfaenger fuehrt jede Nummer nur einmal aus.
     /// </summary>
+    // die Zahlen sind Teil des Formats, OpenReceiver kennt dieselben
+    internal enum EitCommand : byte { Clear = 1, RaiseHand = 2, Like = 3, Heart = 4, Applause = 5, Laugh = 6, Surprised = 7 }
+
     internal sealed class EitRelay : IDisposable
     {
         public readonly int ListenPort;
@@ -28,9 +35,18 @@ namespace DH1RK
         private static readonly TimeSpan Patience = TimeSpan.FromSeconds(2);   // so lange auf Nullpakete warten
         private const int PacketsPerDatagram = 7;
 
-        private sealed class Content { public string Title; public string Text; }
+        private const byte CommandTag = 0xF0;            // "user defined" nach EN 300 468
+        private static readonly TimeSpan CommandTime = TimeSpan.FromSeconds(10);
+
+        private sealed class Command { public EitCommand Code; public ushort Number; public DateTime Until; }
+
+        // unveraenderlich: eine Aenderung setzt ein neues Objekt
+        private sealed class Content { public string Title; public string Text; public Command[] Commands; }
 
         private volatile Content _content;   // null = nichts einsetzen, Strom unveraendert weiterreichen
+        private readonly object _change = new object();
+        // beginnt mit der Uhrzeit, damit ein Neustart nicht die Nummern von vorher wiederholt
+        private ushort _commandNumber = (ushort)(DateTime.UtcNow.Ticks / TimeSpan.TicksPerSecond);
         private volatile IPEndPoint _target;
         private Socket _receiver;
         private Socket _sender;
@@ -82,7 +98,41 @@ namespace DH1RK
         /// <summary>Titel und Text; beides leer = kein Programmfuehrer.</summary>
         public void SetText(string title, string text)
         {
-            _content = string.IsNullOrEmpty(title) && string.IsNullOrEmpty(text) ? null : new Content { Title = title ?? "", Text = text ?? "" };
+            lock (_change)
+                _content = NewContent(title, text, _content?.Commands);
+        }
+
+        /// <summary>Kommando an die Empfaenger, auch ohne Text.</summary>
+        public void Send(EitCommand code)
+        {
+            lock (_change)
+            {
+                var command = new Command { Code = code, Number = ++_commandNumber, Until = DateTime.UtcNow + CommandTime };
+                var others = (_content?.Commands ?? new Command[0]).Where(c => c.Code != code);
+                _content = NewContent(_content?.Title, _content?.Text, others.Concat(new[] { command }).ToArray());
+            }
+        }
+
+        /// <summary>true, solange ein Kommando mitgesendet wird.</summary>
+        public bool SendingCommand { get { return _content?.Commands.Any(c => c.Until > DateTime.UtcNow) ?? false; } }
+
+        private static Content NewContent(string title, string text, Command[] commands)
+        {
+            commands = commands ?? new Command[0];
+            if (string.IsNullOrEmpty(title) && string.IsNullOrEmpty(text) && commands.Length == 0) return null;
+            return new Content { Title = title ?? "", Text = text ?? "", Commands = commands };
+        }
+
+        // der Inhalt ohne abgelaufene Kommandos
+        private Content Current()
+        {
+            lock (_change)
+            {
+                var content = _content;
+                if (content != null && content.Commands.Any(c => c.Until <= DateTime.UtcNow))
+                    _content = content = NewContent(content.Title, content.Text, content.Commands.Where(c => c.Until > DateTime.UtcNow).ToArray());
+                return content;
+            }
         }
 
         /// <summary>Ziel "host:port" setzen und (beim ersten Mal) lauschen. false = Relais nicht nutzbar, direkt senden.</summary>
@@ -154,7 +204,7 @@ namespace DH1RK
         // Kein Nullpaket seit Patience: die wartenden Pakete zusaetzlich senden, sonst kommt der Text nicht oder viel zu spaet an
         private void SendOverdue()
         {
-            if (_content == null)
+            if (Current() == null)
                 _pending.Clear();
             if (_pending.Count == 0 || DateTime.UtcNow - _queued < Patience)
                 return;
@@ -172,7 +222,7 @@ namespace DH1RK
         // Aendert die TS-Pakete eines Datagramms an Ort und Stelle
         private void Process(byte[] data, int length)
         {
-            var content = _content;
+            var content = Current();
             if (content == null || length % Ts != 0)
                 return;
             for (int i = 0; i < length; i += Ts)
@@ -328,6 +378,14 @@ namespace DH1RK
                     descriptors.Add(0x4E); descriptors.Add((byte)extended.Count);
                     descriptors.AddRange(extended);
                 }
+            }
+
+            foreach (var command in content.Commands)
+            {
+                descriptors.Add(CommandTag); descriptors.Add(8);
+                descriptors.AddRange(Encoding.ASCII.GetBytes("OTCM"));
+                descriptors.Add(1); descriptors.Add((byte)command.Code);
+                descriptors.Add((byte)(command.Number >> 8)); descriptors.Add((byte)command.Number);
             }
 
             var entry = new List<byte> { 0x00, 0x01 };   // event_id

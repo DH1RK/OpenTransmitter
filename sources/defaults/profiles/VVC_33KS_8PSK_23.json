@@ -13,18 +13,16 @@
   "PRF_Rolloff": "0.15",
   "PRF_Pilots": true,
   "PRF_ShortFrame": false,
-  "PRF_DRV": -7.5,
+  "PRF_DRV": -9.0,
   "PRF_GOP": 96,
   "PRF_VideoUsage": 19,
   "PRF_FPS": 8,
   "PRF_PcrPeriod": 20,
   "PRF_PatPeriod": 0.4,
   "PRF_Quantification": 38,
-  "PRF_AudioDelay": 1.0,
+  "PRF_AudioDelay": 1.125,
   "PRF_MaxDelay": 3.0,
   "PRF_VvcGopSize": 16,
-  "Status": "Released",
-  "Notes": [
-    "default"
-  ]
+  "Status": "Review",
+  "Notes": []
 }
