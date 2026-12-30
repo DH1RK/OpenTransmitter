@@ -86,7 +86,7 @@ namespace DH1RK
             private Font _font, _presetFont;
             private float _zoom = 1;
 
-            private readonly Label _lblTarget, _lblDrv, _lblQueue;
+            private readonly Label _lblTarget, _lblDrv, _lblDrvUnit, _lblQueue;
             private readonly FlexButton _btnTop, _btnFull, _btnLoc, _btnStop;
             private readonly FlexComboBox _cmbEncoder;
             private readonly FlexButton[] _tabs = new FlexButton[Groups.Length];
@@ -107,6 +107,9 @@ namespace DH1RK
             private DateTime? _pttPending;
 
             private DateTime _drvStored;   // kurze Rueckmeldung unter dem Regler
+
+            /// <summary>"stored" unter dem Regler, auch wenn die DJ-Konsole gespeichert hat.</summary>
+            public void ShowStored() { _drvStored = DateTime.UtcNow; }
 
             private sealed class Encoder
             {
@@ -164,7 +167,8 @@ namespace DH1RK
 
                 Add(new Label { Text = "DRV", TextAlign = ContentAlignment.MiddleCenter }, 320, 32, 44, 18);
                 Add(_drv, 320, 50, 44, 192);
-                _lblDrv = Add(new Label { TextAlign = ContentAlignment.TopCenter }, 318, 244, 48, 36);
+                _lblDrv = Add(new Label { TextAlign = ContentAlignment.TopCenter }, 318, 244, 48, 18);
+                _lblDrvUnit = Add(new Label { TextAlign = ContentAlignment.TopCenter }, 318, 262, 48, 18);   // "dBm" bzw. rot "stored"
                 _drv.Moved += value => _main.tbPower.Value = value;
                 _drv.ResetAsked += () => _main.ResetDrvToProfile();
                 _drv.StoreAsked += () => { if (_main.StoreDrvInProfile()) _drvStored = DateTime.UtcNow; Sync(); };
@@ -610,8 +614,12 @@ namespace DH1RK
                 int drv = _main.tbPower.Value;
                 decimal limit = _main.DrvMax;
                 _drv.Show(drv, (int)(limit * 10));
-                string text = (drv / 10.0).ToString("0.0", CultureInfo.InvariantCulture) + ((DateTime.UtcNow - _drvStored).TotalSeconds < 2 ? "\nstored" : "\ndBm");
+                string text = (drv / 10.0).ToString("0.0", CultureInfo.InvariantCulture);
                 if (_lblDrv.Text != text) _lblDrv.Text = text;
+                bool stored = (DateTime.UtcNow - _drvStored).TotalSeconds < 2;
+                string unit = stored ? "stored" : "dBm";
+                if (_lblDrvUnit.Text != unit) _lblDrvUnit.Text = unit;
+                _lblDrvUnit.ForeColor = stored ? Color.FromArgb(255, 90, 90) : Color.White;
                 _lblDrv.ForeColor = limit != 0 && drv / 10m > limit ? Color.FromArgb(255, 90, 90) : Color.White;
 
                 double queue = _main._pttOn ? TezukaMqtt.QueueFrames : double.NaN;

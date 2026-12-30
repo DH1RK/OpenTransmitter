@@ -145,6 +145,10 @@ namespace DH1RK
         public int[] CompactWindow = null;
         /// <summary>Namen der bis zu drei Player (Gruppe "Player") in der Kompaktansicht; null = MPV, VLC, FFPL.</summary>
         public string[] CompactPlayers = null;
+        /// <summary>DJ-Konsole Numark DJ2GO2 Touch fuer PTT und DRV (#22).</summary>
+        public bool DjConsole = false;
+        /// <summary>Zuletzt gewaehlter Encoder ("H264", "HEVC", "VVC", "AV1"); die Hardware dazu steht in Hardware.</summary>
+        public string LastEncoder = null;
     }
 
     /// <summary>Sucht ein Programm: neben der App, in den ueblichen Ordnern, dann im PATH; null = nicht gefunden.</summary>

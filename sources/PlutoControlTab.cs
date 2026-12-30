@@ -258,6 +258,7 @@ namespace DH1RK
             _chkStationControl.CheckedChanged += (s, e) => OnStationControlChanged();
             grpDev.Controls.Add(_chkStationControl);
             _netTip.SetToolTip(_chkStationControl, "Only for the StationControl program; without it this option has no effect");
+            BuildDjConsoleRow(grpDev, col2 + 13, _chkStationControl.Top);
             BuildDrvDeltaRows(grpDev);
             _cmbDevice.SelectedIndexChanged += (s, e) => OnDeviceSelected();
             // das Mausrad verstellt das Geraet nicht (nur in der geoeffneten Liste)

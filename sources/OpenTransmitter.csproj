@@ -206,6 +206,10 @@
     <Compile Include="PlutoCompactControls.cs">
       <SubType>Component</SubType>
     </Compile>
+    <Compile Include="DjConsole.cs" />
+    <Compile Include="PlutoDjConsole.cs">
+      <SubType>Form</SubType>
+    </Compile>
     <Compile Include="PlutoCommandCompare.cs" />
     <Compile Include="PlutoHardware.cs" />
     <Compile Include="LedLabel.cs" />
