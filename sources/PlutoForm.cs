@@ -217,7 +217,7 @@ namespace DH1RK
             Shown += (s, e) => { if (_localSettings.CompactView) BeginInvoke((Action)ShowCompact); };
         }
 
-        // Waehlt 5s nach dem Start automatisch HEVC als Encoder (frueher Form1.MyTimer_Tick).
+        // Waehlt 5s nach dem Start den zuletzt benutzten Encoder, beim ersten Start HEVC (frueher Form1.MyTimer_Tick).
         private static readonly System.Windows.Forms.Timer _startupTimer = new System.Windows.Forms.Timer();
 
         private void SetupStartupTimer()
@@ -225,7 +225,8 @@ namespace DH1RK
             _startupTimer.Tick += (s, e) =>
             {
                 _startupTimer.Stop();
-                SelectEncoder("HEVC");
+                // schon von Hand gewaehlt: dabei bleiben (ein zweites Waehlen wuerde abwaehlen)
+                if (CurrentEncoderName() == null) SelectEncoder(_localSettings.LastEncoder ?? "HEVC");
             };
             _startupTimer.Interval = 5000;
             _startupTimer.Start();

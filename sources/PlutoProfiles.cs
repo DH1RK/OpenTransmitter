@@ -597,6 +597,11 @@ namespace DH1RK
                 else if (which == "VVC") Btn_Status_VVC = true;
                 else if (which == "AV1") Btn_Status_AV1 = true;
             }
+            if (!wasActive && _localSettings.LastEncoder != which)
+            {
+                _localSettings.LastEncoder = which;   // beim naechsten Start wieder
+                _localSettingsManager.SaveSettings(_localSettings);
+            }
 
             SetToggleImage(_btnH264, Btn_Status_H264);
             SetToggleImage(_btnHevc, Btn_Status_HEVC);
