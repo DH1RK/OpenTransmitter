@@ -30,6 +30,35 @@ namespace DH1RK
             return stored;
         }
 
+        /// <summary>Den Regler auf den DRV des gewaehlten Profils zurueckstellen (mit DEV_DrvDelta und DEV_DrvMax).</summary>
+        private bool ResetDrvToProfile()
+        {
+            var stored = ActiveStoredProfile();
+            if (stored == null) return false;
+            tbPower.Value = (int)Math.Round(EffectiveDrv(stored.Drv) * 10);
+            return true;
+        }
+
+        /// <summary>Nur den DRV in das gewaehlte Profil speichern, alle anderen Werte der Datei bleiben. Wie bei "Store
+        /// Profile" steht ein geaendertes Profil danach auf "In work".</summary>
+        private bool StoreDrvInProfile()
+        {
+            var stored = ActiveStoredProfile();
+            if (stored == null) return false;
+            var values = Newtonsoft.Json.JsonConvert.DeserializeObject<ProfileValues>(Newtonsoft.Json.JsonConvert.SerializeObject(stored));
+            values.Drv = ProfileDrv(stored);
+            if (values.Drv == stored.Drv) return true;   // steht schon so im Profil
+            values.Status = ProfileValues.States[1];
+            string key = PlutoProfileSettings.Key(_activeProfileMode, _activeProfileSr, CurrentTemplateKey());
+            if (!StoreProfile(key, values)) return false;
+            Log.Information("Profil {Key}: DRV {Drv} gespeichert", key, values.Drv);
+            _profileBaseline[NudDrv] = FieldValue(NudDrv);
+            UpdateFieldChanged(NudDrv);
+            ShowStoredNote();
+            RefreshProfileLabels();
+            return true;
+        }
+
         private void BuildDrvDeltaRows(GroupBox grpDev)
         {
             _nudDrvDelta = AddNumRow(grpDev, "DRV delta [dB]", -40, 40, 0, 1);

@@ -160,13 +160,15 @@ namespace DH1RK
             if (_info.Length > 0 && _entries.Count > 0)
             {
                 int left = _entries.Where(en => en.Bounds.Y == 0).Max(en => en.Bounds.Right) + 10;
-                if (Width - 8 > left)
+                // a control on the strip (button at the right) limits the info
+                int right = Controls.Count > 0 ? Controls.Cast<Control>().Min(c => c.Left) - 8 : Width - 8;
+                if (right > left)
                 {
                     // each line of the text in its own part of the tab row height
                     string[] lines = _info.Split('\n');
                     int height = TabHeight / lines.Length;
                     for (int i = 0; i < lines.Length; i++)
-                        TextRenderer.DrawText(g, lines[i], _info_font, new Rectangle(left, i * height, Width - 8 - left, height), _info_color,
+                        TextRenderer.DrawText(g, lines[i], _info_font, new Rectangle(left, i * height, right - left, height), _info_color,
                                               TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoClipping);
                 }
             }

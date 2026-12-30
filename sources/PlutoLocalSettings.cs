@@ -138,6 +138,13 @@ namespace DH1RK
         /// <summary>null = noch nie gespeichert -&gt; Form nutzt weiterhin StartPosition.CenterScreen.</summary>
         public int? WindowX = null;
         public int? WindowY = null;
+
+        /// <summary>Kompaktansicht: zuletzt aktiv, "On Top" und Lage {X, Y, Breite, Hoehe des Inhalts}.</summary>
+        public bool CompactView = false;
+        public bool CompactOnTop = false;
+        public int[] CompactWindow = null;
+        /// <summary>Namen der bis zu drei Player (Gruppe "Player") in der Kompaktansicht; null = MPV, VLC, FFPL.</summary>
+        public string[] CompactPlayers = null;
     }
 
     /// <summary>Sucht ein Programm: neben der App, in den ueblichen Ordnern, dann im PATH; null = nicht gefunden.</summary>

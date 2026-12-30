@@ -212,6 +212,9 @@ namespace DH1RK
             FormClosing += (s, e) => StopTransmissionOnClose();
             FormClosing += (s, e) => SaveWindowPosition();
             FormClosing += (s, e) => SaveTezukaPlacement();
+            FormClosing += (s, e) => SaveCompactPlacement();
+            // zuletzt kompakt: wieder so starten
+            Shown += (s, e) => { if (_localSettings.CompactView) BeginInvoke((Action)ShowCompact); };
         }
 
         // Waehlt 5s nach dem Start automatisch HEVC als Encoder (frueher Form1.MyTimer_Tick).
@@ -242,6 +245,7 @@ namespace DH1RK
             _tabStrip.InfoFont = new Font(Font, FontStyle.Bold);   // wie die Labels ("DATV Mode")
             _tabStrip.InfoColor = ThemeAccent;
             Controls.Add(_tabStrip);   // nach dem TabControl (Dock Fill) hinzugefuegt, dockt also oben
+            AddCompactButton();
         }
 
 

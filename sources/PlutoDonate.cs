@@ -62,6 +62,7 @@ namespace DH1RK
             }
 
             GetWindowRect(Handle, out var window);
+            PlaceCompactButton(window.Left + (buttons.Left + buttons.Right) / 2);   // "Maximieren" ist der mittlere Knopf
             int height = Math.Max(16, buttons.Bottom - buttons.Top - 6);
             int top = window.Top + buttons.Top + 3;
             int right = window.Left + buttons.Left - 8;
