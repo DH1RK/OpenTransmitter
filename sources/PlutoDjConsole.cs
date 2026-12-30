@@ -146,7 +146,6 @@ namespace DH1RK
                 return;
             }
             BtnSaveProfile_Click(btnSaveProfile, EventArgs.Empty);
-            _compact?.ShowStored();
         }
 
         /// <summary>Browse: je Rastung 0,1 dB (tbPower zaehlt in Zehnteln), ausgehend vom aktuellen Wert. Nach oben nur bis

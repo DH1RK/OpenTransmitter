@@ -47,7 +47,7 @@ namespace DH1RK
             if (stored == null) return false;
             var values = Newtonsoft.Json.JsonConvert.DeserializeObject<ProfileValues>(Newtonsoft.Json.JsonConvert.SerializeObject(stored));
             values.Drv = ProfileDrv(stored);
-            if (values.Drv == stored.Drv) return true;   // steht schon so im Profil
+            if (values.Drv == stored.Drv) { ShowStored(); return true; }   // steht schon so im Profil
             values.Status = ProfileValues.States[1];
             string key = PlutoProfileSettings.Key(_activeProfileMode, _activeProfileSr, CurrentTemplateKey());
             if (!StoreProfile(key, values)) return false;
@@ -56,7 +56,34 @@ namespace DH1RK
             UpdateFieldChanged(NudDrv);
             ShowStoredNote();
             RefreshProfileLabels();
+            ShowStored();
             return true;
+        }
+
+        private Label _lblStored;
+        private Timer _storedTimer;
+
+        /// <summary>Rotes "stored" neben "Power [dBm]", nach dem Speichern 2 s sichtbar.</summary>
+        private void BuildStoredHint(Control parent, int left, int top)
+        {
+            _lblStored = new Label { Text = "stored", Left = left, Top = top, Width = 60, Height = 18, ForeColor = StoredColor, Visible = false };
+            parent.Controls.Add(_lblStored);
+            _lblStored.BringToFront();
+            _storedTimer = new Timer { Interval = 2000 };
+            _storedTimer.Tick += (s, e) => { _storedTimer.Stop(); _lblStored.Visible = false; };
+            Disposed += (s, e) => _storedTimer.Dispose();
+        }
+
+        private static readonly Color StoredColor = Color.FromArgb(255, 90, 90);
+
+        /// <summary>Rueckmeldung nach dem Speichern eines Profils, in beiden Ansichten.</summary>
+        private void ShowStored()
+        {
+            _compact?.ShowStored();
+            if (_lblStored == null) return;
+            _lblStored.Visible = true;
+            _storedTimer.Stop();
+            _storedTimer.Start();
         }
 
         private void BuildDrvDeltaRows(GroupBox grpDev)

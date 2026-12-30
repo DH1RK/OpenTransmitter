@@ -216,6 +216,7 @@ namespace DH1RK
                 RefreshProfileLabels();
                 CaptureProfileBaseline();
                 FlashButtonActive((Button)sender);
+                ShowStored();
             }
             else
             {

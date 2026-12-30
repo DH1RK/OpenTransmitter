@@ -75,7 +75,7 @@ namespace DH1RK
         private sealed class CompactView : Form
         {
             private const int BaseWidth = 400, BaseHeight = 420;
-            // die Zeilen "VN", "Narrow", "Wide" im Reception Spectrum des Hauptfensters
+            // die Zeilen "Narrow", "Typical", "Wide" im Reception Spectrum des Hauptfensters
             private static readonly string[] Groups = { "NARROW", "TYPICAL", "WIDE" };
 
             private readonly PlutoForm _main;
@@ -104,11 +104,10 @@ namespace DH1RK
             private string _presetSignature, _playerSignature, _followedSr;
 
             // PTT ohne laufenden Encoder: erst den Encoder starten, dann PTT
-            private DateTime? _pttPending;
 
             private DateTime _drvStored;   // kurze Rueckmeldung unter dem Regler
 
-            /// <summary>"stored" unter dem Regler, auch wenn die DJ-Konsole gespeichert hat.</summary>
+            /// <summary>"stored" unter dem Regler; ruft das Hauptfenster nach jedem Speichern (ShowStored).</summary>
             public void ShowStored() { _drvStored = DateTime.UtcNow; }
 
             private sealed class Encoder
@@ -122,7 +121,7 @@ namespace DH1RK
                 _main = main;
                 AutoScaleMode = AutoScaleMode.None;
                 Font = DarkTheme.StandardFont();
-                Text = "OpenTransmitter";
+                Text = "OpenTransmitter " + Application.ProductVersion;   // Release, ggf. mit Abstand zum Tag und "-dirty"
                 Icon = main.Icon;
                 BackColor = DarkTheme.Frame;
                 ForeColor = Color.White;
@@ -147,7 +146,7 @@ namespace DH1RK
                         _cmbEncoder.Items.Add(new Encoder { Codec = codec, Hardware = hardware });
                 _cmbEncoder.SelectedIndexChanged += (s, e) => { if (!_syncing) SelectEncoder((Encoder)_cmbEncoder.SelectedItem); };
                 _tip.SetToolTip(_cmbEncoder, "Encoder - stop the running profile before changing it");
-                _btnLoc = AddButton("LOC", 117, 34, 36, 23, () => { _pttPending = null; _main.BtnLoc_Click(_main._btnLoc, EventArgs.Empty); });
+                _btnLoc = AddButton("LOC", 117, 34, 36, 23, () => _main.BtnLoc_Click(_main._btnLoc, EventArgs.Empty));
 
                 for (int i = 0; i < Groups.Length; i++)
                 {
@@ -171,7 +170,7 @@ namespace DH1RK
                 _lblDrvUnit = Add(new Label { TextAlign = ContentAlignment.TopCenter }, 318, 262, 48, 18);   // "dBm" bzw. rot "stored"
                 _drv.Moved += value => _main.tbPower.Value = value;
                 _drv.ResetAsked += () => _main.ResetDrvToProfile();
-                _drv.StoreAsked += () => { if (_main.StoreDrvInProfile()) _drvStored = DateTime.UtcNow; Sync(); };
+                _drv.StoreAsked += () => { _main.StoreDrvInProfile(); Sync(); };
                 _tip.SetToolTip(_drv, "PRF_DRV [dBm], limited to DEV_DrvMax (red line)\nRight-click: back to the value of the profile\nHold the right button 3 s: store it in the profile");
 
                 Add(new Label { Text = "Q", TextAlign = ContentAlignment.MiddleCenter }, 370, 32, 24, 18);
@@ -212,7 +211,6 @@ namespace DH1RK
             public void CloseForSwitch()
             {
                 _switching = true;
-                _pttPending = null;
                 Close();
                 Dispose();
             }
@@ -322,7 +320,6 @@ namespace DH1RK
                     }));
                     return;
                 }
-                _pttPending = null;
                 if (_main.CurrentEncoderName() != encoder.Codec) _main.SelectEncoder(encoder.Codec);
                 if (_main.HardwareFor(encoder.Codec) != encoder.Hardware) _main.SelectHardware(encoder.Hardware);
                 _main.ShowHardware();
@@ -378,14 +375,12 @@ namespace DH1RK
             {
                 if (source == _main._activeProfileButton) { await StopAllAsync(); return; }
                 if (_main._pttOn || _main._pttWait != null) return;   // waehrend der Sendung bleibt das Profil
-                _pttPending = null;
                 _main.ClickProfileButton(source);
                 Sync();
             }
 
             private async System.Threading.Tasks.Task StopAllAsync()
             {
-                _pttPending = null;
                 _main.CancelPttWait("Stop");
                 if (_main._pttOn) await _main.SendPttAsync(false, System.Threading.CancellationToken.None);
                 if (_main._activeProfileButton != null) _main.ClickProfileButton(_main._activeProfileButton);
@@ -401,67 +396,34 @@ namespace DH1RK
                 if (!_main._plutoReachable) return "locked: device not reachable";
                 if (_main.Btn_Status_LOCAL) return "locked: LOC, local only";
                 if (_main.BandPlanLock() != null) return "locked: 500 kS+ above " + PlutoSpectrumWidget.No500KsAboveMHz.ToString("0", CultureInfo.InvariantCulture) + " MHz";
-                return _main.OccupiedChannel() != null ? "locked: channel occupied" : null;
+                if (_main.OccupiedChannel() != null) return "locked: channel occupied";
+                return _main.FfmpegActive ? null : "locked: pick a preset first";
             }
 
             private void PttClicked()
             {
                 if (_main._pttOn || _main._pttWait != null) { _main.BtnPTT_Click(_main.btnPTT, EventArgs.Empty); return; }
-                if (_pttPending != null) { _pttPending = null; Sync(); return; }   // zweiter Klick: doch nicht senden
-                if (LockReason() != null) return;
-                if (_main.FfmpegActive) { _main.BtnPTT_Click(_main.btnPTT, EventArgs.Empty); return; }
-
-                var source = CurrentSource();
-                if (source == null)
-                {
-                    MessageBox.Show(this, "Pick a preset first.", "OpenTransmitter", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-                if (_main._activeProfileButton != null) _main.ClickProfileButton(_main._activeProfileButton);   // steht, lief aber nicht
-                _main.ClickProfileButton(source);
-                if (_main.FfmpegActive) _pttPending = DateTime.UtcNow;
-                Sync();
-            }
-
-            private bool EngineRunning()
-            {
-                return _main.FfmpegActive && _main._engineProcess != null && Process.GetProcessesByName(_main._engineProcess).Length > 0;
+                if (LockReason() != null) return;   // ohne laufenden Encoder gesperrt: den startet der Anwender
+                _main.BtnPTT_Click(_main.btnPTT, EventArgs.Empty);
             }
 
             private void SyncPtt()
             {
                 string locked = LockReason();
-                if (_pttPending != null)
-                {
-                    double waited = (DateTime.UtcNow - _pttPending.Value).TotalSeconds;
-                    if (!_main.FfmpegActive || locked != null || waited > 10)
-                    {
-                        Log.Information("Kompakt: PTT nach Encoderstart verworfen ({Reason})", locked ?? "Encoder nicht bereit");
-                        _pttPending = null;
-                    }
-                    else if (waited >= 2 && EngineRunning() && _main.PttGateOpen())
-                    {
-                        _pttPending = null;
-                        _main.btnPTT.Enabled = true;
-                        _main.BtnPTT_Click(_main.btnPTT, EventArgs.Empty);
-                    }
-                }
 
                 if (_main._pttOn)
                     _ptt.Show(CompactPttButton.Look.OnAir, "ON AIR", _main.lblTxClock.Text);
                 else if (_main._pttWait != null)
                     _ptt.Show(CompactPttButton.Look.Starting, "WAIT", "click: cancel");
-                else if (_pttPending != null)
-                    _ptt.Show(CompactPttButton.Look.Starting, "ENCODER", "starting, then PTT - click: cancel");
                 else if (locked != null)
                     _ptt.Show(CompactPttButton.Look.Locked, "PTT", locked);
                 else
-                    _ptt.Show(CompactPttButton.Look.Idle, "PTT", _main.FfmpegActive ? "encoder running" : "starts encoder and transmitter");
+                    _ptt.Show(CompactPttButton.Look.Idle, "PTT", "encoder running");
             }
 
             // ---- Spektrum, Regler, Player ----------------------------------------------------------------------------
 
-            private bool Sending() { return _main._pttOn || _main._pttWait != null || _pttPending != null; }
+            private bool Sending() { return _main._pttOn || _main._pttWait != null; }
 
             private static string Key(double sr) { return sr.ToString(CultureInfo.InvariantCulture); }
 
