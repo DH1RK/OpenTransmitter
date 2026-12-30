@@ -149,6 +149,12 @@ namespace DH1RK
     {
         private const double StartFreqMHz = 10490.5;
         private const double SpanMHz = 9.0;
+
+        /// <summary>Bandplan: oberhalb dieser Downlink-Frequenz kein 500 KS und mehr (gestrichelte Linie in beiden
+        /// Spektren, PTT gesperrt, siehe PlutoForm.BandPlanLock).</summary>
+        public const double No500KsAboveMHz = 10497.0;
+        /// <summary>Strich und Luecke dieser Linie (in Linienbreiten): doppelt so viele Luecken wie DashStyle.Dash.</summary>
+        public static readonly float[] LimitDash = { 1f, 1f };
         private const int RowHeight = 26;
 
         /// <summary>Jede Zeile-0/Zeile-1-Position liegt exakt auf dem 125KS-Raster (0.25MHz-Vielfache
@@ -262,6 +268,8 @@ namespace DH1RK
                 g.DrawLine(pen, x, 0, x, specH);
 
             string text = _markerMHz.Value.ToString("0.000", CultureInfo.InvariantCulture);
+            double? dbb = _transmitSr > 0 ? Dbb(_markerMHz.Value, _transmitSr) : null;
+            if (dbb.HasValue) text += "   " + dbb.Value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + " dBb";
             using (var font = new Font("Segoe UI Semibold", 9))
             {
                 var size = g.MeasureString(text, font);
@@ -269,7 +277,7 @@ namespace DH1RK
                 var box = new RectangleF(lx, 14, size.Width, size.Height);
                 using (var b = new SolidBrush(Color.FromArgb(200, 0, 0, 0)))
                     g.FillRectangle(b, box);
-                g.DrawString(text, font, Brushes.Orange, box.X, box.Y);
+                g.DrawString(text, font, dbb.HasValue && _transmitSr >= 500 && dbb.Value > OverPowerDbb ? Brushes.Red : Brushes.Orange, box.X, box.Y);
             }
         }
 
@@ -301,6 +309,77 @@ namespace DH1RK
         }
 
         public void Stop() => _socket.Stop();
+
+        // ---- fuer die Kompaktansicht (PlutoCompact.cs) ----
+        public ushort[] Fft => _fft;
+        public double StartMHz => StartFreqMHz;
+        public double SpanMHzTotal => SpanMHz;
+
+        private static int RowOf(double symbolRateKs) => symbolRateKs >= 1000 ? 0 : symbolRateKs >= 250 ? 1 : 2;
+
+        /// <summary>Die Kanaele im Raster dieser Symbolrate, benannt wie "333KS9".</summary>
+        public List<SpectrumChannel> Channels(double symbolRateKs)
+        {
+            int row = RowOf(symbolRateKs);
+            return _cells.Where(c => c.Row == row).OrderBy(c => c.DownlinkMHz).Select(c =>
+            {
+                var entry = c.Entries.FirstOrDefault(e => e.SymbolRateKs == (int)symbolRateKs) ?? c.Entries.Last();
+                return new SpectrumChannel { DownlinkMHz = c.DownlinkMHz, UplinkMHz = c.UplinkMHz, Name = entry.SymbolRateKs + "KS" + entry.Index };
+            }).ToList();
+        }
+
+        /// <summary>Der Kanal, wie ihn ein Klick merken wuerde, ohne ihn zu waehlen.</summary>
+        public LastChannelInfo ChannelInfo(double symbolRateKs, double downlinkMHz)
+        {
+            int row = RowOf(symbolRateKs);
+            var cell = _cells.FirstOrDefault(c => c.Row == row && Math.Abs(c.DownlinkMHz - downlinkMHz) < 0.01);
+            return cell == null ? null : new LastChannelInfo
+            {
+                ComboValue = cell.Entries[0].ComboValue,
+                UplinkMHz = cell.UplinkMHz,
+                DownlinkMHz = cell.DownlinkMHz,
+                ChannelLabel = cell.Entries[0].Id,
+            };
+        }
+
+        /// <summary>Wie ein Klick auf den Kanal in der Leiste des Hauptfensters.</summary>
+        public void SelectChannel(double symbolRateKs, double downlinkMHz)
+        {
+            int row = RowOf(symbolRateKs);
+            var cell = _cells.FirstOrDefault(c => c.Row == row && Math.Abs(c.DownlinkMHz - downlinkMHz) < 0.01);
+            if (cell != null) Select(cell);
+        }
+
+        // ---- Pegel gegen die Bake (dBb), gerechnet wie in OpenReceiver (signal.CalcDbb) ----
+        private const double UnitsPerDb = 65536.0 * 0.052778;
+        private const int SignalThresholdUnits = 16000;              // darunter ist da kein Signal
+        private const double BeaconFromMHz = 10491.0, BeaconToMHz = 10492.0;   // das flache Dach der Bake
+        /// <summary>Ab diesem Pegel ist ein Signal ab 500 KS zu stark ("over power", wie OpenReceiver).</summary>
+        public const double OverPowerDbb = -0.71;
+
+        private double _transmitSr;   // > 0: es wird gesendet, der Pegel steht am Marker
+
+        public void SetTransmit(bool onAir, double symbolRateKs) => _transmitSr = onAir ? symbolRateKs : 0;
+
+        private double MeanUnits(double fromMHz, double toMHz)
+        {
+            int n = _fft.Length;
+            int first = Math.Max(0, (int)Math.Round((fromMHz - StartFreqMHz) / SpanMHz * (n - 1)));
+            int last = Math.Min(n - 1, (int)Math.Round((toMHz - StartFreqMHz) / SpanMHz * (n - 1)));
+            double sum = 0;
+            for (int i = first; i <= last; i++) sum += _fft[i];
+            return last >= first ? sum / (last - first + 1) : 0;
+        }
+
+        /// <summary>Pegel des Signals auf dieser Frequenz gegen die Bake in dB; null ohne Bake, ohne Signal oder ohne Daten.
+        /// Gemittelt wird ueber die Mitte der Bandbreite, die Flanken zaehlen nicht.</summary>
+        public double? Dbb(double downlinkMHz, double symbolRateKs)
+        {
+            if (!HasOccupancy) return null;
+            double half = symbolRateKs / 1000.0 * 0.3;
+            double beacon = MeanUnits(BeaconFromMHz, BeaconToMHz), signal = MeanUnits(downlinkMHz - half, downlinkMHz + half);
+            return beacon > SignalThresholdUnits && signal > SignalThresholdUnits ? (signal - beacon) / UnitsPerDb : (double?)null;
+        }
 
         /// <summary>True while the spectrum delivers data: only then the red fields say anything.</summary>
         public bool HasOccupancy => _fft != null && _pic.Width > 0 && (DateTime.UtcNow - _fftAt).TotalSeconds < StaleSeconds;
@@ -467,6 +546,9 @@ namespace DH1RK
                         g.DrawLines(pen, pts);
                 }
 
+                using (var limit = new Pen(Color.FromArgb(200, 255, 255, 255)) { DashPattern = LimitDash })
+                    g.DrawLine(limit, FreqToX(No500KsAboveMHz), 0, FreqToX(No500KsAboveMHz), specH);
+
                 DrawTxMarker(g, specH);
                 using (var stripBg = new SolidBrush(Color.FromArgb(40, 40, 40)))
                     g.FillRectangle(stripBg, 0, specH, _pic.Width, StripHeight);
@@ -624,7 +706,11 @@ namespace DH1RK
         private void Pic_MouseClick(object sender, MouseEventArgs e)
         {
             var cell = Resolve(e.X, e.Y);
-            if (cell == null) return;
+            if (cell != null) Select(cell);
+        }
+
+        private void Select(SpectrumCell cell)
+        {
             // Zelle kann mehrere SR teilen (z.B. 500/333/250KS an derselben Position) - nur der groesste SR
             // (Entries[0], siehe BuildCells()) definiert die Anzeige.
             Select(new PlutoChannelSelection

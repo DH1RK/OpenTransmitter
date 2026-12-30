@@ -356,3 +356,6 @@ userdata/
 
 # Release-ZIPs (scripts/Build-ReleaseZip.ps1)
 _Releases/
+
+# Daten zu den Issues (Logs, Zusatzinfos): nur lokal
+Issues/

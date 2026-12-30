@@ -81,6 +81,13 @@ namespace DH1RK
                         "Pluto", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                     return;
                 }
+                // the channel or the symbol rate may have been changed while waiting for the queue
+                string bandPlan = BandPlanLock();
+                if (bandPlan != null)
+                {
+                    Log.Warning("PTT nicht eingeschaltet: {Reason}", bandPlan);
+                    return;
+                }
                 // the channel may have been taken while waiting for the queue
                 string occupied = OccupiedChannel();
                 if (occupied != null)
@@ -119,6 +126,8 @@ namespace DH1RK
                     }
                 }
                 _pttOn = on;
+                // immer ins Log: womit wirklich gesendet wird (Marker = gewaehlter Kanal, Box = von ihr gemeldete Frequenz)
+                if (on) AppLog.Always("PTT ein: SR {Sr}, Marker {Marker} MHz, Box {Device} Hz", CmbDatvSr.Text, _markerDownlinkMHz, _txFreqHz);
                 SetToggleImage(btnPTT, _pttOn);
                 UpdateTxFrame();
             }
@@ -228,7 +237,19 @@ namespace DH1RK
         private bool PttGateOpen()
         {
             // Kanal- und VideoBuffer-Pruefung gibt es beim Tezuka nicht - hier genuegt ein laufender ffmpeg.
-            return FfmpegActive && OccupiedChannel() == null;
+            return FfmpegActive && BandPlanLock() == null && OccupiedChannel() == null;
+        }
+
+        /// <summary>Ab 500 KS darf das Signal nicht ueber die gestrichelte Linie reichen (Mitte + halbe Symbolrate):
+        /// 500KS9 auf 10496.75 geht noch, ab 500KS10 ist gesperrt. null = frei. Gilt nur fuer das Einschalten.</summary>
+        private string BandPlanLock()
+        {
+            if (!(_markerDownlinkMHz is double mhz)) return null;
+            if (!double.TryParse(CmbDatvSr.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double sr) || sr < 500) return null;
+            double limit = PlutoSpectrumWidget.No500KsAboveMHz;
+            return mhz + sr / 2000.0 > limit + 0.001
+                ? "500 kS and more only below " + limit.ToString("0.0", CultureInfo.InvariantCulture) + " MHz"
+                : null;
         }
 
         // #7: the red field of the reception spectrum which the chosen channel overlaps, null: free or not known.
@@ -245,11 +266,20 @@ namespace DH1RK
             if (CurrentDevice()?.RxOnly == true) return "This device is \"RX only\" (tab Control)";
             if (!_plutoReachable) return "Tezuka not reachable (MQTT/callsign)";
             if (!FfmpegActive) return "PTT locked: ffmpeg is not running";
+            if (BandPlanLock() != null) return "PTT locked: " + BandPlanLock();
             return "PTT locked: channel occupied, " + OccupiedChannel();
         }
 
         private void UpdatePttGate()
         {
+            // Die Bandplan-Sperre gilt auch waehrend der Sendung: Profil, SR und Kanal lassen sich dabei im Hauptfenster
+            // wechseln, dann geht PTT aus.
+            if (_pttOn && !_pttSending && BandPlanLock() != null)
+            {
+                AppLog.Always("PTT aus: {Reason} (SR {Sr}, Marker {Marker} MHz)", BandPlanLock(), CmbDatvSr.Text, _markerDownlinkMHz);
+                _ = SendPttAsync(false, CancellationToken.None);
+            }
+
             bool allow = CurrentDevice()?.RxOnly != true && _plutoReachable && (_pttOn || _pttWait != null || PttGateOpen());
             if (btnPTT.Enabled != allow)
             {
@@ -354,6 +384,8 @@ namespace DH1RK
         /// Ist der Tezuka kurz nicht erreichbar, laeuft die Zeit weiter - der Sender ist dann nicht sicher aus.</summary>
         private void UpdateTxClock()
         {
+            double.TryParse(CmbDatvSr.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double sr);
+            _spectrumWidget?.SetTransmit(_pttOn, sr);
             if (!_pttOn)
             {
                 if (_plutoReachable) _txStarted = null;

@@ -43,9 +43,13 @@ namespace DH1RK
         public static List<ProgramEntry> DefaultPlayers()
         {
             const string vlc = @"%ProgramW6432%\VideoLAN\VLC\vlc.exe";
+            string mpv = ProgramFinder.Find("mpv.exe", "mpv", @"%ProgramW6432%\mpv", @"%ProgramW6432%\MPV Player") ?? @"%ProgramW6432%\mpv\mpv.exe";
+            string ffplay = ProgramFinder.Find("ffplay.exe", @"ffmpeg\bin", @"%ProgramW6432%\ffmpeg\bin", @"C:\ffmpeg\bin") ?? @"C:\ffmpeg\bin\ffplay.exe";
             return new List<ProgramEntry>
             {
+                new ProgramEntry { Name = "MPV", Path = mpv, Arguments = "udp://@" + AddressHolder },
                 new ProgramEntry { Name = "VLC", Path = vlc, Arguments = "udp://@" + AddressHolder + " --avcodec-hw=none --network-caching=1500 --clock-synchro=0 --no-drop-late-frames --no-skip-frames" },
+                new ProgramEntry { Name = "FFPL", Path = ffplay, Arguments = "udp://@" + AddressHolder },
                 new ProgramEntry { Name = "MPC-BE", Path = @"%ProgramW6432%\MPC-BE\mpc-be64.exe", Arguments = "udp://" + AddressHolder },
             };
         }

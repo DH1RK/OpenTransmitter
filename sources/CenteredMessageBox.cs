@@ -22,6 +22,12 @@ namespace DH1RK
             MessageBoxDefaultButton preset = MessageBoxDefaultButton.Button1)
         {
             var app = owner as Form ?? Form.ActiveForm ?? Application.OpenForms.Cast<Form>().FirstOrDefault();
+            // Hauptfenster ausgeblendet (Kompaktansicht): die Meldung gehoert zum sichtbaren Fenster
+            if (app != null && !app.Visible)
+            {
+                app = Application.OpenForms.Cast<Form>().FirstOrDefault(f => f.Visible) ?? app;
+                if (app.Visible) owner = app;
+            }
             if (app == null || app.WindowState == FormWindowState.Minimized)
                 return System.Windows.Forms.MessageBox.Show(owner, text, caption, buttons, icon, preset);
 
