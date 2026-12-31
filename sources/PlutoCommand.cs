@@ -38,7 +38,7 @@ namespace DH1RK
             tabControlMain.TabPages.Add(page);
             _tabStrip.Rebuild();
 
-            const int left = 10, width = 860;
+            const int left = 10, width = 660;
             Label Caption(string text, int x, int y) { var l = new Label { Text = text, Left = x, Top = y + 4, AutoSize = true, ForeColor = Color.White }; page.Controls.Add(l); return l; }
             Button Action(string text, int x, int y, int w, EventHandler onClick)
             {
@@ -50,11 +50,11 @@ namespace DH1RK
             var tips = new ToolTip { AutoPopDelay = 15000 };
             void Hint(Control c, string hint) => tips.SetToolTip(c, hint);
             Caption("Encoder", left, 12);
-            _cmbTemplate = new FlexComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Left = 80, Top = 12, Width = 112 };
+            _cmbTemplate = new FlexComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Left = 70, Top = 12, Width = 112 };
             _cmbTemplate.Items.AddRange(EncoderHardware.Keys);
             page.Controls.Add(_cmbTemplate);
 
-            Caption("Engine", 200, 12);
+            Caption("Engine", 210, 12);
             _cmbEngine = new FlexComboBox { DropDownStyle = ComboBoxStyle.DropDownList, Left = 260, Top = 12, Width = 130 };
             page.Controls.Add(_cmbEngine);
             _txtEnginePath = new TextBox { Left = 400, Top = 13, Width = width - 456, ReadOnly = true, BackColor = DarkTheme.Input, ForeColor = Color.White, BorderStyle = BorderStyle.FixedSingle };
@@ -69,7 +69,7 @@ namespace DH1RK
             Hint(_cmbEngine, "Program used by this encoder. \"ffmpeg\" cannot be renamed or deleted");
 
             Caption("Name", left + 20, 40);
-            var commandCaption = Caption("Command   (+ = no space; Shift/Ctrl+click = range, Space = on/off)", left, 40);
+            var commandCaption = Caption("Command   (+ = no space; Space = on/off)", left, 40);
             _lstParts = new PartList
             {
                 Left = left, Top = 62, Width = width, Height = 628, IntegralHeight = false,
@@ -78,6 +78,7 @@ namespace DH1RK
             };
             _lstParts.ItemHeight = _lstParts.Font.Height + 2;
             commandCaption.Left = left + _lstParts.CommandLeft;
+            Hint(_lstParts, "Shift/Ctrl+click selects a range");
             page.Controls.Add(_lstParts);
 
             // links nach rechts gereiht; "gap" trennt die Gruppen
@@ -92,11 +93,11 @@ namespace DH1RK
             Hint(Row("New", (s, e) => EditPart(-1)), "New command line, inserted below the selection");
             Hint(Row("Edit", (s, e) => EditPart(_lstParts.SelectedIndex)), "Edit the selected line (or double-click it)");
             Hint(Row("Delete", (s, e) => DeleteSelection()), "Delete the selected lines (\"Undo\" brings them back)");
-            _btnUp = Row("Up", (s, e) => MoveSelection(-1), 14);
+            _btnUp = Row("Up", (s, e) => MoveSelection(-1), 6);
             _btnDown = Row("Down", (s, e) => MoveSelection(1));
-            _btnUndo = Row("Undo", (s, e) => StepHistory(true), 14);
+            _btnUndo = Row("Undo", (s, e) => StepHistory(true), 6);
             _btnRedo = Row("Redo", (s, e) => StepHistory(false));
-            _btnSaveTemplate = Row("Save", (s, e) => SaveTemplate(_cmbTemplate.Text), 14);
+            _btnSaveTemplate = Row("Save", (s, e) => SaveTemplate(_cmbTemplate.Text), 6);
             var btnDefault = Action("Default", left + width - ButtonMinWidth, 698, ButtonMinWidth, (s, e) => ResetTemplate());
             Hint(btnDefault, "Load the default template; it is used after \"Save\"");
             _btnCancelTemplate = Action("Cancel", btnDefault.Left - 4 - ButtonMinWidth, 698, ButtonMinWidth, (s, e) => CancelTemplate());

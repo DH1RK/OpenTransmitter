@@ -11,7 +11,7 @@ Since R01.02:
 ### New
 
 - **Compact view** (#8)
-  *Compact*, at the right of the tabs, shows a small window with the encoder, the presets in *Narrow*, *Typical* and *Wide*, PTT, Stop, LOC, DRV, buffer queue, up to three players (right-click to choose) and a small reception spectrum, which shows the level against the beacon while you transmit. *On Top* keeps it in front, *Full view* goes back. Mode, size and position are remembered.
+  *Compact*, at the right of the tabs, shows a small window with the encoder, the presets in *Narrow*, *Normal* and *Wide*, PTT, Stop, LOC, DRV, buffer queue, up to three players (right-click to choose) and a small reception spectrum, which shows the level against the beacon while you transmit. *On Top* keeps it in front, *Full view* goes back. Mode, size and position are remembered.
 
 - **DJ console Numark DJ2GO2 Touch** (#22, #26)
   Right *Play* button: PTT (hold to switch on, press to switch off). Browse encoder: turn for DRV in steps of 0.1 dB, press to store the profile. Switch it on under *Control*, group *Device*. The other controls belong to OpenReceiver, which can use the same console.
@@ -28,7 +28,7 @@ Since R01.02:
   A dashed line in the spectrum shows the limit. If you change profile or channel while transmitting so that the signal reaches above it, PTT is switched off.
 
 - **Compact and full view behave and name things the same way** (#28)
-  The rows of the spectrum are named *Wide*, *Typical* and *Narrow*. PTT needs a running encoder and never starts it. After storing a profile both views show *stored*.
+  The rows of the spectrum are named *Wide*, *Normal* and *Narrow*. PTT needs a running encoder and never starts it. After storing a profile both views show *stored*.
 
 - **The last encoder is selected again at the next start** (#22)
 

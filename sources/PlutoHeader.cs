@@ -16,7 +16,7 @@ namespace DH1RK
         private bool _keepUiValues;   // "Apply + Start TX": der Profilklick uebernimmt die Maske statt der Profildatei
 
         private const int ProfileColumns = 4, ProfileRows = 7;
-        private const int ProfileGroupWidth = 440;   // Gruppe "Profile" links, "Transmit" rechts daneben
+        private const int ProfileGroupWidth = 350;   // Gruppe "Profile" links, "Transmit" rechts daneben
         private ButtonGrid _profileGrid;
         private Button _btnProfileReorga;
         private bool _programmaticClick;
@@ -108,12 +108,13 @@ namespace DH1RK
             btnPTT.Click += BtnPTT_Click;
             btnPTT.Enabled = false;   // erst aktiv, sobald TimerOnAir_Tick den Pluto erreicht hat
             if (btnPTT is FlexButton ptt) ptt.DimWhenDisabled = true;
+            btnPTT.Visible = false;   // haelt nur noch den Zustand, bedient wird _pttBig
             grp.Controls.Add(btnPTT);
 
-            lblOnAir = new LedLabel { Text = "○ Standby", Left = 10, Top = 22, Width = 122, Height = 42, ForeColor = ThemeMuted, Font = bold };
-            lblTxClock = new Label { Left = 10, Top = 66, Width = 110, TextAlign = ContentAlignment.MiddleCenter, Height = 22, ForeColor = ThemeMuted, Font = bold };
+            lblOnAir = new LedLabel { Visible = false, Text = "○ Standby", Left = 10, Top = 22, Width = 122, Height = 42, ForeColor = ThemeMuted, Font = bold };
+            lblTxClock = new Label { Visible = false, Left = 10, Top = 66, Width = 110, TextAlign = ContentAlignment.MiddleCenter, Height = 22, ForeColor = ThemeMuted, Font = bold };
             grp.Controls.AddRange(new Control[] { lblOnAir, lblTxClock });
-            _lblTxDevice = new Label { Left = 10, Top = 148, Width = 110, Height = 18, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White };
+            _lblTxDevice = new Label { Visible = false, Left = 64, Top = 150, Width = 104, Height = 18, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleCenter, ForeColor = Color.White };
             grp.Controls.Add(_lblTxDevice);
             if (CurrentDevice() != null) ShowRxOnly(CurrentDevice());
 
@@ -130,6 +131,70 @@ namespace DH1RK
             }
             traceTzQueue = Graph("Buffer queue", " fr", 22, () => _tzQueueLedColor);
             traceTzInput = Graph("Input bitrate", " kbit/s", 86, () => _tzInputLedColor);
+        }
+
+        private readonly CompactPttButton _pttBig = new CompactPttButton();
+        private readonly CompactFader _drvFader = new CompactFader { DarkFill = true };
+
+        /// <summary>PTT und DRV wie in der Kompaktansicht (#32): links der senkrechte Regler, daneben PTT hochkant.</summary>
+        private void BuildTransmitButtons(GroupBox grp)
+        {
+            _pttBig.SetBounds(64, 56, 104, 178);
+            _pttBig.Click += (s, e) => PttClicked();
+            grp.Controls.Add(_pttBig);
+
+            const int column = 8;
+            grp.Controls.Add(new Label { Text = "DRV", Left = column, Top = 18, Width = 52, Height = 18, ForeColor = ThemeText, TextAlign = ContentAlignment.MiddleCenter });
+            _drvFader.SetBounds(column + 4, 36, 44, 206);
+            _drvFader.BackColor = grp.BackColor;
+            _drvFader.Moved += value => tbPower.Value = value;
+            _drvFader.ResetAsked += () => ResetDrvToProfile();
+            _drvFader.StoreAsked += () => StoreDrvInProfile();
+            grp.Controls.Add(_drvFader);
+            lblPowerValue.SetBounds(58, 20, 116, 32);   // ueber der PTT-Taste
+            BuildStoredHint(grp, column + 4, 18);
+            _netTip.SetToolTip(_drvFader, "PRF_DRV [dBm] = tx/gain of the device, 0 dB is its maximum; limited to DEV_DrvMax (red line)\nRight-click: back to the value of the profile\nHold the right button 3 s: store it in the profile");
+
+            var sync = new System.Windows.Forms.Timer { Interval = 150 };
+            sync.Tick += (s, e) => SyncTransmitButtons();
+            sync.Start();
+            Disposed += (s, e) => sync.Dispose();
+        }
+
+        private void SyncTransmitButtons()
+        {
+            if (!_pttBig.Visible) return;   // anderer Tab oder Kompaktansicht
+            SyncPttButton(_pttBig);
+            string tip = _pttTip.GetToolTip(btnPTT);
+            if (_netTip.GetToolTip(_pttBig) != tip) _netTip.SetToolTip(_pttBig, tip);
+            _drvFader.Show(tbPower.Value, (int)(DrvMax * 10));
+        }
+
+        /// <summary>Warum PTT nicht eingeschaltet werden darf; null = frei. Ausschalten ist immer moeglich.</summary>
+        private string PttLockText()
+        {
+            if (CurrentDevice()?.RxOnly == true) return "locked: device is RX only";
+            if (!_plutoReachable) return "locked: device not reachable";
+            if (Btn_Status_LOCAL) return "locked: LOC, local only";
+            if (BandPlanLock() != null) return "locked: 500 kS+ above " + PlutoSpectrumWidget.No500KsAboveMHz.ToString("0", System.Globalization.CultureInfo.InvariantCulture) + " MHz";
+            if (OccupiedChannel() != null) return "locked: channel occupied";
+            return FfmpegActive ? null : "locked: pick a preset first";
+        }
+
+        private void PttClicked()
+        {
+            if (!_pttOn && _pttWait == null && PttLockText() != null) return;   // ohne laufenden Encoder gesperrt: den startet der Anwender
+            BtnPTT_Click(btnPTT, System.EventArgs.Empty);
+        }
+
+        /// <summary>Der grosse PTT-Button beider Ansichten.</summary>
+        private void SyncPttButton(CompactPttButton button)
+        {
+            string locked = PttLockText();
+            if (_pttOn) button.Show(CompactPttButton.Look.OnAir, "ON AIR", lblTxClock.Text);
+            else if (_pttWait != null) button.Show(CompactPttButton.Look.Starting, "WAIT", "click: cancel");
+            else if (locked != null) button.Show(CompactPttButton.Look.Locked, "PTT", locked);
+            else button.Show(CompactPttButton.Look.Idle, "PTT", "encoder running");
         }
 
         /// <summary>"Apply + Start TX" (Tab "Settings"): den Encoder mit den Werten der Maske (neu) starten und zu "Profile"

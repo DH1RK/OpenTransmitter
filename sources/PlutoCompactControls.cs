@@ -110,7 +110,11 @@ namespace DH1RK
             {
                 int half = Height / 2;
                 Text_(g, _title, big, text, new Rectangle(0, half - big.Height, Width, big.Height + 2));
-                Text_(g, _sub, Font, text, new Rectangle(0, half + 2, Width, Font.Height + 2), TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
+                // hochkant (Vollansicht) ist der Text unter dem Titel zu lang fuer eine Zeile
+                if (Height > Width)
+                    Text_(g, _sub, Font, text, new Rectangle(4, half + 2, Width - 8, Height - half - 4), TextFormatFlags.HorizontalCenter | TextFormatFlags.WordBreak);
+                else
+                    Text_(g, _sub, Font, text, new Rectangle(0, half + 2, Width, Font.Height + 2), TextFormatFlags.HorizontalCenter | TextFormatFlags.EndEllipsis);
             }
         }
 
@@ -149,6 +153,9 @@ namespace DH1RK
             if (disposing) _hold.Dispose();
             base.Dispose(disposing);
         }
+
+        /// <summary>Die gefuellte Strecke dunkel wie bei den waagerechten Reglern (FlexSlider, "Fine Tune"): Vollansicht.</summary>
+        public bool DarkFill;
 
         public CompactFader()
         {
@@ -235,16 +242,18 @@ namespace DH1RK
             using (var back = new SolidBrush(TrackColor)) g.FillRectangle(back, slot);
             float at = Y(Math.Max(_minimum, Math.Min(0, _value)));
             if (slot.Bottom - at > 0.5f)
-                using (var fill = new LinearGradientBrush(new RectangleF(slot.X, slot.Y - 1, slot.Width, slot.Height + 2), Blue, DarkBlue, LinearGradientMode.Vertical))
+                using (var fill = new LinearGradientBrush(new RectangleF(slot.X, slot.Y - 1, slot.Width, slot.Height + 2), DarkFill ? Color.FromArgb(51, 78, 102) : Blue, DarkFill ? Color.FromArgb(4, 39, 71) : DarkBlue, LinearGradientMode.Vertical))
                     g.FillRectangle(fill, slot.X, at, slot.Width, slot.Bottom - at);
             if (_limit != 0)
                 using (var red = new Pen(Color.FromArgb(255, 90, 90), 2))
                     g.DrawLine(red, 3 * z, Y(_limit), Width - 3 * z, Y(_limit));
-            var thumb = new RectangleF(cx - 16 * z, at - 7 * z, 32 * z, 14 * z);
-            using (var knob = new LinearGradientBrush(new RectangleF(thumb.X, thumb.Y - 1, thumb.Width, thumb.Height + 2), Color.FromArgb(79, 180, 255), DarkBlue, LinearGradientMode.Vertical))
+            // ganze Pixel und ungerade Hoehe: sonst sitzt der helle Strich neben der Mitte
+            int middle = (int)Math.Round(at), half = (int)Math.Round(7 * z), stroke = Math.Max(1, (int)Math.Round(z)) | 1;
+            var thumb = new Rectangle((int)Math.Round(cx - 16 * z), middle - half, (int)Math.Round(32 * z), 2 * half + 1);
+            using (var knob = new LinearGradientBrush(new Rectangle(thumb.X, thumb.Y - 1, thumb.Width, thumb.Height + 2), Color.FromArgb(79, 180, 255), DarkBlue, LinearGradientMode.Vertical))
                 g.FillRectangle(knob, thumb);
-            using (var line = new Pen(Color.White, Math.Max(1, z)))
-                g.DrawLine(line, thumb.X + 3 * z, at, thumb.Right - 3 * z, at);
+            int inset = (int)Math.Round(3 * z);
+            g.FillRectangle(Brushes.White, thumb.X + inset, middle - stroke / 2, thumb.Width - 2 * inset, stroke);
         }
     }
 

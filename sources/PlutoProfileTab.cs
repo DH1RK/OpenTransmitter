@@ -218,12 +218,31 @@ namespace DH1RK
             LblNullShare = new Label { AutoSize = true, ForeColor = ThemeText, BackColor = Color.Transparent, Font = TxtTsRateNeed.Font, Left = TxtTsRateNeed.Right + 4, Top = TxtTsRateNeed.Top + 2 };
             grpSettings.Controls.Add(LblNullShare);
 
+            // Die Eingabefelder ruecken um die Breite eines "Video Rate Used"-Feldes an ihre Beschriftung heran (#32): links
+            // samt dem, was dahinter steht, rechts Beschriftung und Feld mit der linken Spalte und das Feld noch einmal.
+            // hoechstens so weit, dass die Beschriftungen davor ganz bleiben
+            int TextWidth(Control c) => TextRenderer.MeasureText(c.Text, c.Font).Width + 2;
+            int fields = CmbStreamMode.Left;
+            int shift = Math.Min(TxtVideoRateUsed.Width, fields - 12 - grpSettings.Controls.OfType<Label>().Where(c => c.Left == 10 && c.Top < ledRowTop).Max(TextWidth));
+            foreach (Control c in grpSettings.Controls)
+                if (c.Left >= fields && c.Top < ledRowTop && c != ChkPilots && c.Text != "Pilots") c.Left -= shift;
+                else if (c is Label && c.Left == 10 && c.Width > fields - shift - 12) c.Width = fields - shift - 12;
+
             // Beide Spalten in EINEM Rahmen: die Zahlenfelder ruecken in die rechte Haelfte von "Einstellungen"
             // (gleiche Zeilenhoehen wie links, der linke Rahmen gibt die Linien vor).
+            int column = Math.Max(leftWidth - shift, CmbAudioCodec.Right - 2);
+            var captions = grpNum.Controls.OfType<Label>().ToList();
+            int captionLeft = captions.Min(c => c.Left), captionWidth = captions.Max(TextWidth);
             foreach (Control c in grpNum.Controls.Cast<Control>().ToList())
             {
                 grpNum.Controls.Remove(c);
-                c.Left += leftWidth;
+                // Beschriftungen beginnen wie in "Control" unter dem "t" des Tabs; bis zum Rahmen muss noch die GOP-Zeit ("3.0 s") passen
+                if (c is Label) { c.Left += column + 32; c.Width = captionWidth; }
+                else
+                {
+                    c.Left = column + 32 + captionLeft + captionWidth + 6;
+                    c.Width = Math.Min(c.Width, totalWidth - 40 - c.Left);
+                }
                 grpSettings.Controls.Add(c);
             }
             LblGopTime = new Label { AutoSize = true, ForeColor = ThemeText, BackColor = Color.Transparent, Font = NudGop.Font, Left = NudGop.Right + 4, Top = NudGop.Top + 2 };
@@ -282,10 +301,9 @@ namespace DH1RK
                 WrapContents = true,
             };
             grpPlayer.Controls.Add(flowPlayer);
-            // Belegung aus der Programmliste (PlutoPrograms.cs); Hoehe fest fuer eine Reihe
+            // Belegung aus der Programmliste (PlutoPrograms.cs); Hoehe fest fuer zwei Reihen
             flowPlayer.AutoSize = false;
-            flowPlayer.Height = ConnectButtonHeight + 6;
-            flowPlayer.WrapContents = false;
+            flowPlayer.Height = 2 * (ConnectButtonHeight + 6);
             _playerFlow = flowPlayer;
             EnableDrop(flowPlayer, true);
             var playerMenu = new ContextMenuStrip();
@@ -310,14 +328,18 @@ namespace DH1RK
             _btnVvc = AddProfileButton(flowEncoder, "VVC", (s, e) => SelectEncoder("VVC"));
             _btnAv1 = AddProfileButton(flowEncoder, "AV1", (s, e) => SelectEncoder("AV1"));
             _btnLoc = AddProfileButton(flowEncoder, "LOC", BtnLoc_Click);
+            _slowTip.SetToolTip(_btnH264, "H.264 (AVC): every receiver decodes it, but it needs the most bit rate.\n4:2:0, 8 bit. Shows the H.264 profiles.");
+            _slowTip.SetToolTip(_btnHevc, "H.265 (HEVC): much less bit rate than H.264 for the same picture.\nPixel format on tab \"Settings\". Shows the HEVC profiles.");
+            _slowTip.SetToolTip(_btnVvc, "H.266 (VVC): needs even less bit rate, but is encoded by the CPU only (high load)\nand few receivers decode it. 4:2:0, 10 bit. Shows the VVC profiles.");
+            _slowTip.SetToolTip(_btnAv1, "AV1: royalty free, needs much less bit rate than H.264; the receiver has to support it.\n4:2:0, 10 bit. Shows the AV1 profiles.");
             AddHardwareChoice(grpEncoder, flowEncoder.Bottom + 4);
-            // LOC steht ueber der gruenen Info (gleiche linke Kante), daneben das Ziel des TS
+            // Ziel des TS: nicht mehr angezeigt (#32, Tooltip an "LOC"); die Kompaktansicht liest den Text hier
+            _lblLocInfo = new Label { Visible = false };
+            // "LOC" ist kein Encoder: abgesetzt am rechten Rand der Gruppe
             flowEncoder.Controls.Remove(_btnLoc);
             grpEncoder.Controls.Add(_btnLoc);
-            _btnLoc.Left = _lblEncoderInfo.Left;
-            _btnLoc.Top = flowEncoder.Top + _btnHevc.Top;
-            _lblLocInfo = new Label { Left = _btnLoc.Right + 8, Top = _btnLoc.Top, Height = _btnLoc.Height, Width = Math.Max(40, grpEncoder.ClientSize.Width - _btnLoc.Right - 8 - 10), AutoEllipsis = true, ForeColor = Color.White, TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false };
-            grpEncoder.Controls.Add(_lblLocInfo);
+            _btnLoc.Location = new Point(grpEncoder.ClientSize.Width - _btnLoc.Width - 12, flowEncoder.Top + _btnHevc.Top);
+            _btnLoc.BringToFront();
             UpdateLocInfo();
             grpEncoder.Height = grpPlayer.Height = Math.Max(grpPlayer.Height, _lblEncoderInfo.Bottom + 8);
 
@@ -378,32 +400,23 @@ namespace DH1RK
             // "Transmit" rechts neben den Profilen (vom Profil zur PTT-Taste ist es nah): links PTT, rechts daneben
             // untereinander die Buffer-Graphen, Fine Tune und Power.
             var grpTx = NewGroupAt(panelProfile, "Transmit", 10 + ProfileGroupWidth + 12, grpEncoder.Bottom + 12, totalWidth - ProfileGroupWidth - 12);
-            const int txLeft = 132;
+            const int txLeft = 180;   // links davon DRV und PTT
             int txW = grpTx.ClientSize.Width - txLeft - 8;
             BuildTransmitControls(grpTx, txW);
 
-            // Wertzahl (ohne Einheit) oben rechts neben der Beschriftung statt neben dem Regler -
-            // dadurch kann der Regler selbst die fast volle Breite nutzen.
-            int powerTop = 194;   // unter Fine Tune
-            lblPowerValue = new Label { Left = txLeft + txW - 110, Top = powerTop - 4, Width = 110, Height = 28, ForeColor = ThemeAccent, Font = new Font(Font.FontFamily, 16f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight };
+            // tbPower haelt den DRV-Wert (Zehntel-dB); bedient wird der Regler wie in der Kompaktansicht (BuildDrvFader).
+            lblPowerValue = new Label { ForeColor = ThemeAccent, Font = new Font(Font.FontFamily, 15f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter };
             grpTx.Controls.Add(lblPowerValue);
-            var lblPowerCaption = new Label { Text = "Power [dBm]", Left = txLeft, Top = powerTop + 8, Width = txW - 116, Height = 18, ForeColor = ThemeText, Font = new Font(Font, FontStyle.Bold) };
-            grpTx.Controls.Add(lblPowerCaption);
-            BuildStoredHint(grpTx, txLeft + 100, powerTop + 8);
 
-            // Caption-Label ist knapp am Text bemessen (Height=18 statt RowHeight-6=25) - sonst blieb
-            // trotz "+2" Abstand ein optischer Leerraum von ~12px zwischen Text und Regler, weil der
-            // Text oben im (zu hohen) Label-Rahmen sitzt statt diesen ganz auszufuellen.
-            int sliderTop = lblPowerValue.Bottom + 4;
             // PreciseTrackBar statt TrackBar: die native Mausrad->SmallChange-Umrechnung war ungenau
             // (0.6dB statt 0.5dB/Tick live bestaetigt) - siehe PreciseTrackBar-Dokumentation.
             // WheelStep=1 = 0.1dB/Tick (Rohwert ist Zehntel-dB, siehe /10.0-Skalierung unten).
-            tbPower = new PreciseTrackBar { WheelStep = 1, Left = txLeft, Top = sliderTop, Width = txW, Height = RowHeight - 8, Minimum = -800, Maximum = 0, LargeChange = 10, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left };
+            tbPower = new PreciseTrackBar { Visible = false, WheelStep = 1, Left = txLeft, Top = 0, Width = txW, Height = RowHeight - 8, Minimum = -800, Maximum = 0, LargeChange = 10, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left };
             grpTx.Controls.Add(tbPower);
             tbPower.Value = -340;
             tbPower.ValueChanged += (s, e) =>
             {
-                lblPowerValue.Text = FormatSliderValue(tbPower.Value, 10.0, "0.0", "");
+                lblPowerValue.Text = FormatSliderValue(tbPower.Value, 10.0, "0.0", " dBm");
                 ShowDrvLimit();
                 // DRV [dBm] im Settings-Rahmen parallel nachziehen (ohne dessen eigenes Live-Senden auszuloesen)
                 if (NudDrv != null)
@@ -442,11 +455,11 @@ namespace DH1RK
                 _powerApplyDebounce.Stop();
                 _powerApplyDebounce.Start();
             };
-            lblPowerValue.Text = FormatSliderValue(tbPower.Value, 10.0, "0.0", "");
+            lblPowerValue.Text = FormatSliderValue(tbPower.Value, 10.0, "0.0", " dBm");
 
             // Fine Tune [kHz] - direkt unter Power, gleiches Live-Prinzip (MQTT statt vollem Modulator-
             // Save): Bereich +-150kHz laut Pluto.md ("finefreqtune (Feinabstimmung +-150 kHz)").
-            int fineTop = 150;   // unter den Graphen
+            int fineTop = 156;   // unter den Graphen
             lblFineFreqTuneValue = new Label { Left = txLeft + txW - 70, Top = fineTop, Width = 70, Height = 18, ForeColor = ThemeAccent, Font = new Font(Font, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight, Anchor = AnchorStyles.Top | AnchorStyles.Left };
             grpTx.Controls.Add(lblFineFreqTuneValue);
             var lblFineFreqTuneCaption = new Label { Text = "Fine Tune [kHz]", Left = txLeft, Top = fineTop, Width = lblFineFreqTuneValue.Left - txLeft - 8, Height = 18, ForeColor = ThemeText, Font = new Font(Font, FontStyle.Bold), Anchor = AnchorStyles.Top | AnchorStyles.Left };
@@ -455,7 +468,7 @@ namespace DH1RK
             int fineSliderTop = lblFineFreqTuneCaption.Bottom + 4;
             // PreciseTrackBar statt TrackBar: die native Mausrad->SmallChange-Umrechnung war ungenau
             // (SmallChange=5 ergab live 6kHz/Tick statt 5) - siehe PreciseTrackBar-Dokumentation.
-            tbFineFreqTune = new PreciseTrackBar { WheelStep = 5, Left = txLeft, Top = fineSliderTop, Width = txW, Height = RowHeight - 8, Minimum = -50, Maximum = 50, LargeChange = 10, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left };
+            tbFineFreqTune = new PreciseTrackBar { WideKnob = true, WheelStep = 5, Left = txLeft, Top = fineSliderTop, Width = txW, Height = 32, Minimum = -50, Maximum = 50, LargeChange = 10, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left };
             grpTx.Controls.Add(tbFineFreqTune);
             tbFineFreqTune.Value = 0;
             tbFineFreqTune.ValueChanged += (s, e) => lblFineFreqTuneValue.Text = tbFineFreqTune.Value + " kHz";
@@ -479,6 +492,8 @@ namespace DH1RK
                 _fineTuneApplyDebounce.Start();
             };
             lblFineFreqTuneValue.Text = "0 kHz";
+
+            BuildTransmitButtons(grpTx);
 
             FinishGroup(grpTx);
 
@@ -511,7 +526,7 @@ namespace DH1RK
             BuildProfileButtons(ProfileButtonEncoder);   // Buttons des Encoders, Plaetze und Breite inklusive
 
             // Rahmen-Abstand unten knapper (12 statt 20px) - Buttons selbst unveraendert.
-            grpProfiles.Height = grpTx.Height = Math.Max(flow.Bottom + 12, grpTx.Height);
+            grpProfiles.Height = grpTx.Height = Math.Max(flow.Bottom + 12, grpTx.Height) - 5;   // 5 weniger, dafuer das Spektrum hoeher (#32)
             top = grpProfiles.Bottom + 12;
 
             // "Reception Spectrum": Live-QO-100-WB-Spektrum (BATC/AMSAT-UK-Feed) + Kanal-Leiste (echte
@@ -524,7 +539,7 @@ namespace DH1RK
             // (auf diesem Rechner installiert: ds-digi/-b/-i/-t.ttf unter der Familie "DS-Digital").
             // Faellt WinForms-intern lautlos auf eine Systemschrift zurueck, falls "DS-Digital" auf
             // einem anderen Rechner nicht installiert ist.
-            var digitalFont = new Font("LCD Solid", 12, FontStyle.Bold);
+            var digitalFont = new Font("LCD Solid", 9f, FontStyle.Bold);
             int infoTop = 28;
             int infoWidth = (grpSpectrum.ClientSize.Width - 20 - 16) / 3;
             lblChannelInfo = new Label { Text = "Channel: -", Left = 10, Top = infoTop, Width = infoWidth, Height = 30, ForeColor = ThemeAccent, Font = digitalFont, TextAlign = ContentAlignment.MiddleLeft, BorderStyle = BorderStyle.FixedSingle, BackColor = Color.Black };
@@ -537,7 +552,7 @@ namespace DH1RK
             // 1px-Rahmen um picSpectrum als Verbindungs-Ampel (PlutoSpectrumWidget faerbt ihn gruen/rot) -
             // BorderStyle.FixedSingle liesse sich nicht umfaerben, daher stattdessen ein Panel, das 1px
             // groesser ist und dessen BackColor durch den 1px-Rand um die PictureBox durchscheint.
-            pnlSpectrumFrame = new Panel { Left = 10, Top = lblChannelInfo.Bottom + 6, Width = grpSpectrum.ClientSize.Width - 20, Height = 262, BackColor = Color.FromArgb(90, 90, 90), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+            pnlSpectrumFrame = new Panel { Left = 10, Top = lblChannelInfo.Bottom + 6, Width = grpSpectrum.ClientSize.Width - 20, Height = 267, BackColor = Color.FromArgb(90, 90, 90), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
             grpSpectrum.Controls.Add(pnlSpectrumFrame);
             picSpectrum = new PictureBox { Left = 1, Top = 1, Width = pnlSpectrumFrame.Width - 2, Height = pnlSpectrumFrame.Height - 2, BackColor = Color.Black, BorderStyle = BorderStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom };
             pnlSpectrumFrame.Controls.Add(picSpectrum);
@@ -545,6 +560,10 @@ namespace DH1RK
             InitNotes(btnStore);   // "REM" links daneben, Textfeld ueber dem Spektrum
             _btnProfileReorga = AddReorgaButton(panelProfile, btnNotes, _profileGrid);
             ShrinkFrameButtons(btnRestartProfile, btnStopProfile, btnStore, btnNotes, _btnProfileReorga);
+            _slowTip.SetToolTip(btnNotes, "Notes of the selected profile, shown instead of the spectrum.\nOrange: there is a note.");
+            _slowTip.SetToolTip(btnStore, "Save the values of tab \"Settings\" in the selected profile.");
+            _slowTip.SetToolTip(btnStopProfile, "Stop the running profile (ends the encoder).");
+            _slowTip.SetToolTip(btnRestartProfile, "Restart the encoder with the values of tab \"Settings\",\nalso unsaved ones; the profile is not loaded again.");
             // "Settings": Status-Feld und "Compare" ruecken mit
             ShrinkFrameButtons(btnApplyStart, btnDefaultProfile, btnSaveProfile);
             _cmbStatus.Left = btnSaveProfile.Left - 4 - _cmbStatus.Width;
@@ -564,8 +583,14 @@ namespace DH1RK
 
             string channelListPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.ExecutablePath), "pluto_channels.txt");
             _spectrumWidget = new PlutoSpectrumWidget(picSpectrum, pnlSpectrumFrame, channelListPath, () => _localSettings.SpectrumFallbackUrl);
-            AddSpectrumSourceButton(panelProfile, grpSpectrum);
+            _spectrumWidget.SetSource(_localSettings.SpectrumSource);
+            _spectrumWidget.SourceModeChanged += mode =>
+            {
+                _localSettings.SpectrumSource = mode;
+                _localSettingsManager.SaveSettings(_localSettings);
+            };
             UpdateSpectrumMarker();
+            CmbDatvSr.TextChanged += (s, e) => UpdateChannelInfo();
             _spectrumWidget.ChannelSelected += async sel =>
             {
                 // Per DevTools am echten Geraet verifiziert (info/ModulatorSave.png): die Seite sendet
@@ -584,26 +609,6 @@ namespace DH1RK
 
             // Initiale ComboBox/NumericUpDown-Werte (frueher Form1.PerformStartupSetup()).
             Init_Paramaters();
-        }
-
-        /// <summary>Button on the frame of "Reception Spectrum": a click switches Auto - BATC - Fallback (#29).</summary>
-        private void AddSpectrumSourceButton(Control panel, GroupBox group)
-        {
-            var modes = new[] { "Auto", "BATC", "Fallback" };
-            var button = AddFrameButton(panel, group, "Source: Fallback");   // the longest text gives the width
-            ShrinkFrameButtons(button);
-            string mode = modes.Contains(_localSettings.SpectrumSource) ? _localSettings.SpectrumSource : "Auto";
-            button.Text = "Source: " + mode;
-            if (mode != "Auto") _spectrumWidget.SetSource(mode);
-            _netTip.SetToolTip(button, "Reception spectrum: click to switch\nAuto: BATC, the fallback while BATC delivers nothing\nBATC: only the BATC / AMSAT-UK server\nFallback: only the address under Control, \"Spectrum fallback\"");
-            button.Click += (s, e) =>
-            {
-                mode = modes[(Array.IndexOf(modes, mode) + 1) % modes.Length];
-                button.Text = "Source: " + mode;
-                _spectrumWidget.SetSource(mode);
-                _localSettings.SpectrumSource = mode;
-                _localSettingsManager.SaveSettings(_localSettings);
-            };
         }
     }
 }

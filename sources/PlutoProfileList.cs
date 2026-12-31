@@ -75,6 +75,7 @@ namespace DH1RK
                 if (old == _activeProfileButton) _activeProfileButton = null;
                 old.Parent?.Controls.Remove(old);
                 old.ContextMenuStrip = null;
+                _slowTip.SetToolTip(old, null);
                 old.Dispose();
             }
             _srProfileButtons.Clear();

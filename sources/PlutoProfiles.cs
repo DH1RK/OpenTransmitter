@@ -318,6 +318,10 @@ namespace DH1RK
                         : p.Status == ProfileValues.States[2] ? Color.Yellow
                         : p.Status == ProfileValues.States[1] ? Color.Orange : Color.FromArgb(255, 120, 120);
                 btn.ForeColor = color;
+                _slowTip.SetToolTip(btn, id[1] + " kS/s, " + (stored && !string.IsNullOrEmpty(p.Mode) ? p.Mode : id[0])
+                    + (stored ? "\nStatus: " + (string.IsNullOrEmpty(p.Status) ? ProfileValues.States[0] : p.Status) : "\nNo profile for this encoder yet")
+                    + (btn.Text.EndsWith("*") ? "\n* = differs from the default" : "")
+                    + "\nClick: load and start, click again: stop\nCtrl+click: load only, right-click: menu");
             }
         }
 
@@ -328,7 +332,7 @@ namespace DH1RK
             int width = _srProfileButtons.Max(b => FittedWidth(b));
             _srProfileButtons.ForEach(b => b.Width = width);
             var grid = (ButtonGrid)_srProfileButtons[0].Parent;
-            _srProfileButtons.ForEach(b => b.Width = Math.Min(width, grid.CellWidth - 6));
+            _srProfileButtons.ForEach(b => b.Width = Math.Min(width, grid.CellWidth - 2));
             grid.Arrange();
         }
 
@@ -639,7 +643,8 @@ namespace DH1RK
         }
 
         private Label _lblLocInfo;
-        private readonly ToolTip _locTip = new ToolTip();
+        // Tooltips der Buttons der Gruppen "Encoder" und "Profile": erst nach 2 s, auch beim Wechsel auf den Nachbarn
+        private readonly ToolTip _slowTip = new ToolTip { InitialDelay = 2000, ReshowDelay = 2000, AutoPopDelay = 20000 };
 
         /// <summary>Text neben "LOC" und Tooltip: wohin der TS geht (lokaler Player oder das gewaehlte Geraet).</summary>
         private void UpdateLocInfo()
@@ -650,8 +655,8 @@ namespace DH1RK
             string tip = Btn_Status_LOCAL
                 ? "LOC on: the transport stream goes to the local player (" + Local_IP + "), nothing is sent to the device.\nClick: back to " + device + "."
                 : "LOC off: the transport stream goes to " + device + " (" + Pluto_IP + ").\nClick: send to the local player (" + Local_IP + ") instead.";
-            _locTip.SetToolTip(_btnLoc, tip);
-            _locTip.SetToolTip(_lblLocInfo, tip);
+            _slowTip.SetToolTip(_btnLoc, tip);
+            _slowTip.SetToolTip(_lblLocInfo, tip);
         }
 
         private void Init_Paramaters()

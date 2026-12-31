@@ -66,7 +66,8 @@ Neither is included; download them before the first start.
 
 The spectrum comes from the BATC / AMSAT-UK server. When that delivers nothing for 15 s, OpenTransmitter takes the
 fallback set under **Control**, group "Local ports", **Spectrum fallback**, and goes back as soon as BATC delivers again. The
-button **Source** on the frame of "Reception Spectrum" switches between Auto (as described), BATC only and Fallback only. The
+source label at the top left of the "Reception Spectrum" switches with a click between **BATC** (as described) and **WB SDR Rx**
+(only the fallback). The
 default fallback is OpenReceiver on the same PC with a WB SDR (`ws://127.0.0.1:8096/wb/fft`; in OpenReceiver tick *Serve the spectrum
 to programs on this PC*); the Raspberry Pi bridge of OpenReceiver works too (`ws://<rpi>:8096/wb/fft`). The frame of the
 spectrum is green with BATC, orange with the fallback and red without data. Channels which the fallback receiver does not
@@ -75,7 +76,7 @@ see are grey: they are not checked, PTT stays possible.
 ## Compact view
 
 *Compact*, at the right of the tabs, opens a small window for daily use; set everything up in the full view first. It has
-the encoder, the presets in *Narrow* (125 kS and less), *Typical* (500, 333 and 250 kS) and *Wide* (1000 kS and more), PTT,
+the encoder, the presets in *Narrow* (125 kS and less), *Normal* (500, 333 and 250 kS) and *Wide* (1000 kS and more), PTT,
 Stop, LOC, up to three players (right-click to choose) and a small reception spectrum. A preset starts the encoder, PTT is
 locked until it runs. The DRV slider goes back to the value of the profile with a right-click; hold the right button for 3 s
 to store the value in the profile. *On Top* keeps the window in front, *Full view* goes back.

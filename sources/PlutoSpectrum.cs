@@ -37,7 +37,7 @@ namespace DH1RK
         private readonly System.Windows.Forms.Timer _timer = new System.Windows.Forms.Timer { Interval = 1000 };
         private DateTime _started;
 
-        /// <summary>"Auto": BATC, the fallback while BATC is silent. "BATC" or "Fallback": only that one.</summary>
+        /// <summary>"Auto": BATC, the fallback while BATC is silent. "Fallback": only that one.</summary>
         public string Mode { get; private set; } = "Auto";
 
         /// <summary>A picture arrived; the second value tells whether it is one of the fallback. Raised on a worker thread.</summary>
@@ -60,7 +60,7 @@ namespace DH1RK
 
         public void SetMode(string mode)
         {
-            Mode = mode == "BATC" || mode == "Fallback" ? mode : "Auto";
+            Mode = mode == "Fallback" ? mode : "Auto";
             Close(_batc);
             Close(_fallback);
             _batc.Tried = _fallback.Tried = DateTime.MinValue;
@@ -229,7 +229,7 @@ namespace DH1RK
         public const double No500KsAboveMHz = 10497.0;
         /// <summary>Strich und Luecke dieser Linie (in Linienbreiten): doppelt so viele Luecken wie DashStyle.Dash.</summary>
         public static readonly float[] LimitDash = { 1f, 1f };
-        private const int RowHeight = 26;
+        private const int RowHeight = 18;
 
         /// <summary>Jede Zeile-0/Zeile-1-Position liegt exakt auf dem 125KS-Raster (0.25MHz-Vielfache
         /// ab 10492.75) - z.B. Zeile-0-Box 3 (10496.25 MHz) ist dieselbe Frequenz wie 125KS-CH15. Die
@@ -241,7 +241,7 @@ namespace DH1RK
         /// info/SpectrumUsageNok1.png: Zeile-0-Box 3 1 MHz vom echten Traeger entfernt trotzdem rot).</summary>
         private const int FinestTierSymbolRateKs = 125;
 
-        private static readonly string[] RowNames = { "Wide", "Typical", "Narrow" };
+        private static readonly string[] RowNames = { "Wide", "Normal", "Narrow" };
 
         private static readonly int[][] RowTiers =
         {
@@ -261,13 +261,9 @@ namespace DH1RK
         private const int StaleSeconds = 10;       // without new data for this long the occupancy is not known
         private Bitmap _bmp;
 
-        private static readonly Color SpectrumTop = Color.FromArgb(255, 4, 16, 28);
-        private static readonly Color SpectrumBottom = Color.FromArgb(255, 14, 70, 105);
-        private static readonly Color SpectrumFill = Color.FromArgb(120, 205, 215, 222);
 
-        // Maus-Strich (graue Linie wie die RX-Trennlinie in OpenTuner, senkrecht): rastet auf den Kanal unter der Maus in der
-        // Kanal-Leiste ein, im Spektrum und in Luecken auf den naechsten 125KS-Kanal. Die Schattierung hat die Breite des Kanalbalkens,
-        // mindestens die eines 125KS-Kanals.
+        // Der Kanal unter der Maus: in der Leiste der Strich selbst, im Spektrum wie in der Kompaktansicht der naechste
+        // Kanal im Raster der gewaehlten Symbolrate.
         private SpectrumCell _hoverCell;
 
         private SpectrumCell Resolve(int x, int y)
@@ -283,77 +279,92 @@ namespace DH1RK
                     if (x >= cx - cell.LeftHalfWidthPx && x <= cx + cell.RightHalfWidthPx) return cell;
                 }
             }
-            SpectrumCell best = null;
-            float bestDist = float.MaxValue;
-            foreach (var cell in _cells)
-            {
-                if (cell.Entries[0].SymbolRateKs != FinestTierSymbolRateKs) continue;
-                float d = Math.Abs(FreqToX(cell.DownlinkMHz) - x);
-                if (d < bestDist) { bestDist = d; best = cell; }
-            }
-            return best != null && bestDist <= 0.25 / SpanMHz * _pic.Width ? best : null;
+            int grid = _symbolRateKs > 0 ? RowOf(_symbolRateKs) : RowTiers.Length - 1;
+            var best = _cells.Where(c => c.Row == grid).OrderBy(c => Math.Abs(FreqToX(c.DownlinkMHz) - x)).FirstOrDefault();
+            return best != null && Math.Abs(FreqToX(best.DownlinkMHz) - x) <= 0.5 / SpanMHz * _pic.Width ? best : null;
         }
 
-        /// <summary>Breite eines 125KS-Kanalbalkens in Pixeln (Mindestbreite von Strich-Schattierung und Marker).</summary>
-        private float MinShadePx()
-        {
-            var c = _cells.FirstOrDefault(x => x.Entries[0].SymbolRateKs == FinestTierSymbolRateKs);
-            return c == null ? 9 : c.LeftHalfWidthPx + c.RightHalfWidthPx;
-        }
-
-        private void DrawMouseLine(Graphics g, int specH)
-        {
-            var cell = _hoverCell;
-            if (cell == null) return;
-            float x = FreqToX(cell.DownlinkMHz);
-            float w = Math.Max(cell.LeftHalfWidthPx + cell.RightHalfWidthPx, MinShadePx());
-            using (var shade = new SolidBrush(Color.FromArgb(45, 200, 200, 200)))
-                g.FillRectangle(shade, x - w / 2, 0, w, specH);
-            using (var pen = new Pen(Color.FromArgb(200, 123, 123, 123)))
-                g.DrawLine(pen, x, 0, x, _pic.Height);
-            string text = cell.DownlinkMHz.ToString("0.000", CultureInfo.InvariantCulture);
-            using (var font = new Font("Segoe UI Semibold", 9))
-            {
-                var size = g.MeasureString(text, font);
-                float lx = x + w / 2 + 4 + size.Width > _pic.Width ? x - w / 2 - 4 - size.Width : x + w / 2 + 4;
-                g.DrawString(text, font, Brushes.White, lx, specH - size.Height - 2);
-            }
-        }
         private double? _markerMHz;
-        private string _markerLabel;
+        private double _symbolRateKs;   // of the selected profile, 0: not known
+
+        /// <summary>The symbol rate of the selected profile: its row in the strip is highlighted.</summary>
+        public void SetSymbolRate(double symbolRateKs)
+        {
+            if (_symbolRateKs == symbolRateKs) return;
+            _symbolRateKs = symbolRateKs;
+            Render();
+        }
+
+        /// <summary>The channel on this frequency in the grid of the symbol rate, like "333KS9"; null: there is none.</summary>
+        public string ChannelName(double symbolRateKs, double downlinkMHz)
+        {
+            var channel = Channels(symbolRateKs).FirstOrDefault(c => Math.Abs(c.DownlinkMHz - downlinkMHz) < 0.06);
+            return channel?.Name;
+        }
 
         /// <summary>Senkrechter Marker fuer den gewaehlten Sendekanal (Downlink-Frequenz, belegte Bandbreite); null = keiner.</summary>
         public void SetTxMarker(double? downlinkMHz, string channelLabel)
         {
             _markerMHz = downlinkMHz;
-            _markerLabel = channelLabel;
             Render();
+        }
+
+        private const int PointerTop = 15;   // unter den MHz-Zahlen
+        private static readonly Color HoverColor = Color.FromArgb(255, 182, 49);
+
+        private Color MarkerColor => _transmitSr > 0 ? Color.FromArgb(255, 115, 53) : Color.FromArgb(7, 147, 255);
+
+        private bool IsSelected(SpectrumCell cell) => _markerMHz != null && Math.Abs(cell.DownlinkMHz - _markerMHz.Value) < 0.06;
+
+        /// <summary>Wie in der Kompaktansicht: je ein Band in der Breite des Signals fuer den gewaehlten Kanal und den
+        /// unter der Maus; unter der Kurve gezeichnet.</summary>
+        private void DrawBands(Graphics g, int specH)
+        {
+            void Band(double mhz, double sr, Color color)
+            {
+                float width = Math.Max(4, (float)(sr * 1.35 / 1000 / SpanMHz * _pic.Width)), left = FreqToX(mhz) - width / 2;
+                using (var shade = new SolidBrush(Color.FromArgb(55, color))) g.FillRectangle(shade, left, PointerTop, width, specH - PointerTop);
+                using (var edge = new Pen(color))
+                {
+                    g.DrawLine(edge, left, PointerTop, left, specH);
+                    g.DrawLine(edge, left + width, PointerTop, left + width, specH);
+                }
+            }
+            var hover = _hoverCell;
+            double selectedSr = _symbolRateKs > 0 ? _symbolRateKs : FinestTierSymbolRateKs;
+            if (_markerMHz != null) Band(_markerMHz.Value, selectedSr, MarkerColor);
+            if (hover != null && !IsSelected(hover))
+                Band(hover.DownlinkMHz, _symbolRateKs > 0 && RowOf(_symbolRateKs) == hover.Row ? _symbolRateKs : hover.Entries[0].SymbolRateKs, HoverColor);
         }
 
         private void DrawTxMarker(Graphics g, int specH)
         {
             if (_markerMHz == null) return;
             float x = FreqToX(_markerMHz.Value);
-            // Breite des gewaehlten Kanalbalkens (Label z.B. "125KS - CH 11"), mindestens ein 125KS-Balken
-            var cell = _cells.FirstOrDefault(c => Math.Abs(c.DownlinkMHz - _markerMHz.Value) < 0.01 && c.Entries[0].Id == _markerLabel);
-            float w = Math.Max(cell == null ? 0 : cell.LeftHalfWidthPx + cell.RightHalfWidthPx, MinShadePx());
-            using (var band = new SolidBrush(Color.FromArgb(55, 255, 140, 0)))
-                    g.FillRectangle(band, x - w / 2, 0, w, specH);
-            using (var pen = new Pen(Color.Orange, 1.5f))
-                g.DrawLine(pen, x, 0, x, specH);
+            using (var dash = new Pen(MarkerColor) { DashStyle = System.Drawing.Drawing2D.DashStyle.Dash })
+                g.DrawLine(dash, x, PointerTop, x, specH);
+            using (var tip = new SolidBrush(MarkerColor))
+                g.FillPolygon(tip, new[] { new PointF(x - 5, PointerTop), new PointF(x + 5, PointerTop), new PointF(x, PointerTop + 7) });
+        }
 
-            string text = _markerMHz.Value.ToString("0.000", CultureInfo.InvariantCulture);
-            double? dbb = _transmitSr > 0 ? Dbb(_markerMHz.Value, _transmitSr) : null;
-            if (dbb.HasValue) text += "   " + dbb.Value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + " dBb";
-            using (var font = new Font("Segoe UI Semibold", 9))
+        /// <summary>Oben, wie in der Kompaktansicht: hinter der Quelle der Kanal unter der Maus, in der Mitte beim Senden der
+        /// Pegel gegen die Bake.</summary>
+        private void DrawPointerText(Graphics g)
+        {
+            var hover = _hoverCell;
+            if (hover != null && !IsSelected(hover))
             {
-                var size = g.MeasureString(text, font);
-                float lx = Math.Max(2, Math.Min(_pic.Width - size.Width - 2, x - size.Width / 2));
-                var box = new RectangleF(lx, 14, size.Width, size.Height);
-                using (var b = new SolidBrush(Color.FromArgb(200, 0, 0, 0)))
-                    g.FillRectangle(b, box);
-                g.DrawString(text, font, dbb.HasValue && _transmitSr >= 500 && dbb.Value > OverPowerDbb ? Brushes.Red : Brushes.Orange, box.X, box.Y);
+                string name = (_symbolRateKs > 0 ? ChannelName(_symbolRateKs, hover.DownlinkMHz) : null) ?? ChannelName(hover.Entries[0].SymbolRateKs, hover.DownlinkMHz);
+                using (var font = new Font("Segoe UI Semibold", 9))
+                    g.DrawString(name, font, Brushes.Orange, _sourceRect.Right + 8, PointerTop);
             }
+            double? dbb = _transmitSr > 0 && _markerMHz != null ? Dbb(_markerMHz.Value, _transmitSr) : null;
+            if (!dbb.HasValue) return;
+            bool over = _transmitSr >= 500 && dbb.Value > OverPowerDbb;
+            using (var font = new Font("Segoe UI", 10.5f, FontStyle.Bold))
+            using (var brush = new SolidBrush(over ? Color.FromArgb(255, 80, 80) : Color.FromArgb(120, 240, 120)))
+            using (var format = new StringFormat { Alignment = StringAlignment.Center })
+                g.DrawString(dbb.Value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + " dBb", font, brush, _pic.Width / 2f, PointerTop);
         }
 
         private int StripHeight => RowHeight * RowTiers.Length + 4;
@@ -368,8 +379,15 @@ namespace DH1RK
             _cells = BuildCells(PlutoChannelList.Load(channelListPath));
 
             _pic.MouseClick += Pic_MouseClick;
-            _pic.MouseMove += (s, e) => { RecomputeLayout(); var c = Resolve(e.X, e.Y); if (c != _hoverCell) { _hoverCell = c; Render(); } };
-            _pic.MouseLeave += (s, e) => { _hoverCell = null; Render(); };
+            _pic.MouseMove += (s, e) =>
+            {
+                RecomputeLayout();
+                bool label = _sourceRect.Contains(e.Location);
+                var c = label ? null : Resolve(e.X, e.Y);
+                _pic.Cursor = label ? Cursors.Hand : Cursors.Default;
+                if (c != _hoverCell || label != _sourceHover) { _hoverCell = c; _sourceHover = label; Render(); }
+            };
+            _pic.MouseLeave += (s, e) => { _hoverCell = null; _sourceHover = false; Render(); };
             _pic.SizeChanged += (s, e) => Render();
 
             // CheckForIllegalCrossThreadCalls ist app-weit deaktiviert (PlutoForm-Konstruktor) - direkte
@@ -386,7 +404,7 @@ namespace DH1RK
         public ushort[] Fft => _fft;
         public bool Fallback => _fallback;
 
-        /// <summary>"Auto", "BATC" or "Fallback". The old picture goes at once: it says nothing about the new source.</summary>
+        /// <summary>"Auto" or "Fallback". The old picture goes at once: it says nothing about the new source.</summary>
         public void SetSource(string mode)
         {
             _source.SetMode(mode);
@@ -591,10 +609,10 @@ namespace DH1RK
                 int specH = _pic.Height - StripHeight;
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
-                // wie OpenTuner (SmartSDR-Panadapter): Verlauf dunkelblau -> hellblau, feines Raster, MHz-Beschriftung oben
-                using (var bg = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, _pic.Width, Math.Max(1, specH)), SpectrumTop, SpectrumBottom, 90f))
+                // Farben wie das Spektrum der Kompaktansicht (CompactSpectrum): dunkler Grund, Flaeche mit blauem Verlauf
+                using (var bg = new SolidBrush(Color.FromArgb(20, 20, 20)))
                     g.FillRectangle(bg, 0, 0, _pic.Width, specH);
-                using (var gridPen = new Pen(Color.FromArgb(45, 190, 220, 240)))
+                using (var gridPen = new Pen(Color.FromArgb(51, 51, 51)))
                 using (var labelFont = new Font("Segoe UI Semibold", 8))
                 using (var labelFmt = new StringFormat { Alignment = StringAlignment.Center })
                 {
@@ -607,6 +625,8 @@ namespace DH1RK
                     for (int row = 1; row < 8; row++)
                         g.DrawLine(gridPen, 0, specH * row / 8f, _pic.Width, specH * row / 8f);
                 }
+
+                DrawBands(g, specH);
 
                 if (_fft != null && _fft.Length > 2)
                 {
@@ -626,14 +646,13 @@ namespace DH1RK
                     area[0] = new PointF(pts[0].X, baseY);
                     Array.Copy(pts, 0, area, 1, pts.Length);
                     area[area.Length - 1] = new PointF(pts[pts.Length - 1].X, baseY);
-                    using (var fill = new SolidBrush(SpectrumFill))
+                    using (var fill = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, _pic.Width, specH + 2), Color.FromArgb(204, 79, 180, 255), Color.FromArgb(64, 0, 73, 129), 90f))
                         g.FillPolygon(fill, area);
-                    using (var pen = new Pen(Color.FromArgb(240, 245, 248, 250), 1.2f))
-                        g.DrawLines(pen, pts);
                 }
 
                 DrawUnseen(g, specH);
                 DrawSourceName(g);
+                DrawPointerText(g);
 
                 using (var limit = new Pen(Color.FromArgb(200, 255, 255, 255)) { DashPattern = LimitDash })
                     g.DrawLine(limit, FreqToX(No500KsAboveMHz), 0, FreqToX(No500KsAboveMHz), specH);
@@ -645,26 +664,25 @@ namespace DH1RK
                     using (var p = new Pen(Color.FromArgb(90, 90, 90)))
                         g.DrawLine(p, 0, specH + r * RowHeight, _pic.Width, specH + r * RowHeight);
 
-                // Jede Zelle zeigt ihren CH-Index (z.B. "1") statt der vollen SR-Liste - die volle Liste
-                // wechselt nach Zeilenbreite/-anzahl, der CH-Index (PlutoChannelEntry.Index) ist dagegen
-                // je Zeile pro Position eindeutig und bei allen Mitbewohnern einer Zelle identisch
-                // (500KS-CH1/333KS-CH1/250KS-CH1 teilen sich dieselbe Position -> Index 1).
-                using (var cellFont = new Font("Segoe UI Semibold", 7, FontStyle.Bold))
-                using (var cellFmt = new StringFormat { Alignment = StringAlignment.Center, LineAlignment = StringAlignment.Center })
+                // je Kanal ein Strich wie in der Kompaktansicht; die Zeile der SR des gewaehlten Profils ist hervorgehoben
+                int activeRow = _symbolRateKs > 0 ? RowOf(_symbolRateKs) : -1;
+                if (activeRow >= 0)
+                    using (var b = new SolidBrush(Color.FromArgb(62, 62, 62)))
+                        g.FillRectangle(b, 0, specH + activeRow * RowHeight + 1, _pic.Width, RowHeight - 1);
+                foreach (var cell in _cells)
                 {
-                    foreach (var cell in _cells)
-                    {
-                        float cx = FreqToX(cell.DownlinkMHz);
-                        float rowTop = specH + cell.Row * RowHeight;
-                        var rect = new RectangleF(cx - cell.LeftHalfWidthPx, rowTop + 2, cell.LeftHalfWidthPx + cell.RightHalfWidthPx, RowHeight - 4);
-                        bool occupied = IsOccupied(cell);
-                        using (var b = new SolidBrush(occupied ? Color.FromArgb(200, Color.Red) : !Seen(cell) ? Color.FromArgb(70, 70, 70) : Color.FromArgb(104, 138, 160)))   // frei: SpectrumFill auf SpectrumBottom gemischt (wie die Flaeche im Spektrum erscheint, = InstrumentLook.BackgroundBottom)
-                            g.FillRectangle(b, rect);
-                        using (var p = new Pen(Color.White))
-                            g.DrawRectangle(p, rect.X, rect.Y, rect.Width, rect.Height);
-                        if (rect.Width >= 12)
-                            g.DrawString(cell.Entries[0].Index.ToString(CultureInfo.InvariantCulture), cellFont, Brushes.White, rect, cellFmt);
-                    }
+                    bool active = cell.Row == activeRow;
+                    bool selected = active && _markerMHz != null && Math.Abs(cell.DownlinkMHz - _markerMHz.Value) < 0.06;
+                    bool big = selected || cell == _hoverCell;
+                    Color color = cell == _hoverCell ? Color.FromArgb(255, 191, 62)
+                        : selected ? (_transmitSr > 0 ? Color.FromArgb(255, 115, 53) : Color.FromArgb(7, 147, 255))
+                        : IsOccupied(cell) ? Color.FromArgb(220, 50, 50)
+                        : !Seen(cell) ? Color.FromArgb(70, 70, 70)
+                        : active ? Color.FromArgb(170, 170, 170) : Color.FromArgb(100, 100, 100);
+                    float height = big ? 12 : 6;
+                    float left = FreqToX(cell.DownlinkMHz) - cell.LeftHalfWidthPx + 1.5f;
+                    using (var tick = new SolidBrush(color))
+                        g.FillRectangle(tick, left, specH + cell.Row * RowHeight + (RowHeight - height) / 2, Math.Max(2, cell.LeftHalfWidthPx + cell.RightHalfWidthPx - 3), height);
                 }
 
                 // Zeilen-Kopf: SR-Liste der Zeile (z.B. "2000/1500/1000KS") einmal links in der Luecke
@@ -673,25 +691,23 @@ namespace DH1RK
                 using (var rowFont = new Font("Segoe UI Semibold", 8, FontStyle.Bold))
                 using (var rowFmt = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    float numX = RowNames.Max(n => g.MeasureString(n + ":", rowFont, int.MaxValue, StringFormat.GenericTypographic).Width) + 6;
+                    float numX = RowNames.Max(n => g.MeasureString(n + ":", rowFont, int.MaxValue, StringFormat.GenericTypographic).Width) + 3;
                     for (int row = 0; row < RowTiers.Length; row++)
                     {
                         var rowCells = _cells.Where(c => c.Row == row).OrderBy(c => c.DownlinkMHz).ToList();
                         float gapRight = rowCells.Count > 0 ? FreqToX(rowCells[0].DownlinkMHz) - rowCells[0].LeftHalfWidthPx : _pic.Width;
-                        var headerRect = new RectangleF(4, specH + row * RowHeight + 2, Math.Max(0, gapRight - 8), RowHeight - 4);
+                        var headerRect = new RectangleF(2, specH + row * RowHeight + 2, Math.Max(0, gapRight - 3), RowHeight - 4);
                         if (headerRect.Width > 20)
                         {
                             // Name links, die Zahlen beginnen in allen Zeilen an derselben Stelle (Spalte nach dem breitesten Namen)
-                            g.DrawString(RowNames[row] + ":", rowFont, Brushes.Orange, headerRect, rowFmt);
+                            var ink = row == (_symbolRateKs > 0 ? RowOf(_symbolRateKs) : -1) ? Brushes.Orange : Brushes.Gray;
+                            g.DrawString(RowNames[row] + ":", rowFont, ink, headerRect, rowFmt);
                             var numRect = new RectangleF(headerRect.X + numX, headerRect.Y, Math.Max(0, headerRect.Width - numX), headerRect.Height);
-                            g.DrawString(string.Join("/", RowTiers[row]) + "KS", rowFont, Brushes.Orange, numRect, rowFmt);
+                            g.DrawString(string.Join("/", RowTiers[row]) + "KS", rowFont, ink, numRect, rowFmt);
                         }
                     }
                 }
             }
-
-            using (var g2 = Graphics.FromImage(bmp))
-                DrawMouseLine(g2, _pic.Height - StripHeight);
 
             var old = _bmp;
             _bmp = bmp;
@@ -834,14 +850,24 @@ namespace DH1RK
                 }
         }
 
+        private Rectangle _sourceRect;
+        private bool _sourceHover;
+
+        /// <summary>A click on the source at the top left chose the other one.</summary>
+        public event Action<string> SourceModeChanged;
+
+        /// <summary>Top left, like OpenReceiver: where the picture comes from, faint until the mouse is over it; a click goes from
+        /// BATC (with the automatic fallback) to the WB SDR and back.</summary>
         private void DrawSourceName(Graphics g)
         {
-            if (_fft == null) return;
-            string text = _fallback ? "Fallback receiver" : "BATC / AMSAT-UK";
-            using (var font = new Font("Segoe UI Semibold", 8))
+            string text = _source.Mode == "Fallback" ? "WB SDR Rx" : _fallback && _fft != null ? "WB SDR Rx - fallback" : "BATC";
+            text += " (click)";
+            using (var font = new Font("Segoe UI", 8.5f))
+            using (var brush = new SolidBrush(Color.FromArgb(_sourceHover ? 255 : 170, _fft != null && _fallback ? Color.Orange : Color.Silver)))
             {
                 var size = g.MeasureString(text, font);
-                g.DrawString(text, font, _fallback ? Brushes.Orange : Brushes.LightGray, _pic.Width - size.Width - 4, 14);
+                _sourceRect = Rectangle.Round(new RectangleF(6, 15, size.Width, size.Height));
+                g.DrawString(text, font, brush, 6, 15);
             }
         }
 
@@ -852,6 +878,12 @@ namespace DH1RK
 
         private void Pic_MouseClick(object sender, MouseEventArgs e)
         {
+            if (_sourceRect.Contains(e.Location))
+            {
+                SetSource(_source.Mode == "Fallback" ? "Auto" : "Fallback");
+                SourceModeChanged?.Invoke(_source.Mode);
+                return;
+            }
             var cell = Resolve(e.X, e.Y);
             if (cell != null) Select(cell);
         }

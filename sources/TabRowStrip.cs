@@ -14,6 +14,7 @@ namespace DH1RK
     {
         public const int TabWidth = 84;
         public const int TabHeight = 26;
+        private const int InfoHeight = 18;   // the line of the device info below the tabs, always there so the pages do not move
 
         private class Entry
         {
@@ -38,7 +39,7 @@ namespace DH1RK
             _tab_font = new Font("Segoe UI Semibold", 10f);   // like the menu bar and the Tuner groups
             _title_font = new Font(_tab_font, FontStyle.Bold);
             Dock = DockStyle.Top;
-            Height = TabHeight;
+            Height = TabHeight + InfoHeight;
 
             _tabs.SelectedIndexChanged += (s, e) => Invalidate();
             Rebuild();
@@ -129,7 +130,7 @@ namespace DH1RK
                 y += TabHeight;
             }
 
-            int height = Math.Max(TabHeight, y);
+            int height = Math.Max(TabHeight, y) + InfoHeight;
             if (Height != height)
                 Height = height;
         }
@@ -157,21 +158,9 @@ namespace DH1RK
                                       TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
             }
 
-            if (_info.Length > 0 && _entries.Count > 0)
-            {
-                int left = _entries.Where(en => en.Bounds.Y == 0).Max(en => en.Bounds.Right) + 10;
-                // a control on the strip (button at the right) limits the info
-                int right = Controls.Count > 0 ? Controls.Cast<Control>().Min(c => c.Left) - 8 : Width - 8;
-                if (right > left)
-                {
-                    // each line of the text in its own part of the tab row height
-                    string[] lines = _info.Split('\n');
-                    int height = TabHeight / lines.Length;
-                    for (int i = 0; i < lines.Length; i++)
-                        TextRenderer.DrawText(g, lines[i], _info_font, new Rectangle(left, i * height, right - left, height), _info_color,
-                                              TextFormatFlags.Right | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix | TextFormatFlags.NoClipping);
-                }
-            }
+            if (_info.Length > 0)
+                TextRenderer.DrawText(g, _info.Replace("\n", "  \u00b7  "), _info_font, new Rectangle(8, Height - InfoHeight, Width - 16, InfoHeight), _info_color,
+                                      TextFormatFlags.Left | TextFormatFlags.VerticalCenter | TextFormatFlags.EndEllipsis | TextFormatFlags.NoPrefix);
         }
 
         private Font _info_font = new Font("Segoe UI Semibold", 9f);
@@ -193,7 +182,7 @@ namespace DH1RK
         private Entry _hover;
         private string _info = "";
 
-        // Right-aligned device info in the first row (e.g. platform and firmware version), "" = nothing.
+        // Device info in one line below the tabs (e.g. platform and firmware version), "" = nothing.
         public string InfoText
         {
             get { return _info; }

@@ -16,26 +16,61 @@ namespace DH1RK
         private CompactView _compact;
         private Button _btnCompact;
 
-        /// <summary>"Compact" rechts aussen in der Zeile der Tabs; PlaceCompactButton setzt ihn unter "Maximieren".</summary>
+        /// <summary>Symbol "Compact" rechts aussen in der Zeile der Tabs, so hoch wie ein Tab; rechtsbuendig mit den
+        /// Gruppenrahmen (PlaceCompactButton).</summary>
         private void AddCompactButton()
         {
-            _btnCompact = new FlexButton { Text = "Compact", ForeColor = Color.White, FlatStyle = FlatStyle.Flat, UseVisualStyleBackColor = false, TabStop = false };
+            _btnCompact = new FlexButton { Image = CompactIcon(), Text = "", AccessibleName = "Compact", FlatStyle = FlatStyle.Flat, UseVisualStyleBackColor = false, TabStop = false };
             _btnCompact.FlatAppearance.BorderSize = 0;
             _btnCompact.Click += (s, e) => ShowCompact();
             _tabStrip.Controls.Add(_btnCompact);
-            ShrinkButton(_btnCompact);
-            _btnCompact.Top = (TabRowStrip.TabHeight - _btnCompact.Height) / 2;
-            _btnCompact.Left = _tabStrip.Width - _btnCompact.Width - 8;
-            new ToolTip().SetToolTip(_btnCompact, "Small window with presets, PTT, DRV and spectrum");
+            _btnCompact.SetBounds(_tabStrip.Width - 38, 1, 30, TabRowStrip.TabHeight - 1);
+            new ToolTip().SetToolTip(_btnCompact, "Compact: small window with presets, PTT, DRV and spectrum");
         }
 
-        /// <param name="centerX">Mitte des Fensterknopfs "Maximieren" in Bildschirmkoordinaten.</param>
-        private void PlaceCompactButton(int centerX)
+        /// <summary>Grosses Fenster (Rahmen) mit dem kleinen unten rechts darin.</summary>
+        private static Bitmap CompactIcon()
+        {
+            var bmp = new Bitmap(16, 16);
+            using (var g = Graphics.FromImage(bmp))
+            using (var pen = new Pen(Color.White, 1f))
+            {
+                g.DrawRectangle(pen, 0, 2, 15, 11);
+                g.FillRectangle(Brushes.White, 1, 3, 14, 2);    // Titelzeile
+                g.FillRectangle(Brushes.White, 8, 8, 6, 4);     // die Kompaktansicht
+            }
+            return bmp;
+        }
+
+        /// <summary>Senkrechte Bildlaufleisten der Tabs schmaler (#32).</summary>
+        private static void NarrowScrollBars(Control parent)
+        {
+            foreach (var child in parent.Controls.Cast<Control>().ToList())
+            {
+                NarrowScrollBars(child);
+                if (child is Panel panel && panel.AutoScroll && !(panel is TabPage) && !(panel is FlowLayoutPanel) && !(panel is ButtonGrid)) ThinScrollBar.Attach(panel);
+            }
+        }
+
+        /// <summary>Gegenstueck zu CompactIcon: das Fenster ganz ausgefuellt.</summary>
+        private static Bitmap FullViewIcon()
+        {
+            var bmp = new Bitmap(16, 16);
+            using (var g = Graphics.FromImage(bmp))
+            using (var pen = new Pen(Color.White, 1f))
+            {
+                g.DrawRectangle(pen, 0, 2, 15, 11);
+                g.FillRectangle(Brushes.White, 1, 3, 14, 2);    // Titelzeile
+                g.FillRectangle(Brushes.White, 2, 7, 12, 5);    // die volle Ansicht
+            }
+            return bmp;
+        }
+
+        private void PlaceCompactButton()
         {
             if (_btnCompact == null) return;
-            int left = centerX - PointToScreen(Point.Empty).X - _btnCompact.Width / 2;
-            _btnCompact.Left = Math.Min(left, ClientSize.Width - _btnCompact.Width - 2);
-            _tabStrip.Invalidate();   // die Geraete-Info endet links vom Button
+            _btnCompact.Left = ClientSize.Width - 25 - _btnCompact.Width;   // 25 = Bildlaufleiste und Rand neben den Rahmen
+            _tabStrip.Invalidate();
         }
 
         /// <summary>Das Hauptfenster ausblenden und die Kompaktansicht zeigen.</summary>
@@ -75,8 +110,8 @@ namespace DH1RK
         private sealed class CompactView : Form
         {
             private const int BaseWidth = 400, BaseHeight = 420;
-            // die Zeilen "Narrow", "Typical", "Wide" im Reception Spectrum des Hauptfensters
-            private static readonly string[] Groups = { "NARROW", "TYPICAL", "WIDE" };
+            // die Zeilen "Narrow", "Normal", "Wide" im Reception Spectrum des Hauptfensters
+            private static readonly string[] Groups = { "NARROW", "NORMAL", "WIDE" };
 
             private readonly PlutoForm _main;
             private bool _switching, _syncing;
@@ -129,16 +164,18 @@ namespace DH1RK
                 SizeGripStyle = SizeGripStyle.Show;
 
                 _lblTarget = Add(new Label { AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false }, 6, 4, 240, 23);
-                _btnTop = AddButton("On Top", 250, 4, 62, 23, () =>
+                _btnTop = AddButton("On Top", 298, 4, 62, 23, () =>
                 {
                     TopMost = !TopMost;
                     _main._localSettings.CompactOnTop = TopMost;
                     _main._localSettingsManager.SaveSettings(_main._localSettings);
                     _btnTop.Active = TopMost;
                 });
-                _btnFull = AddButton("Full view", 316, 4, 78, 23, () => _main.ShowFull());
+                _btnFull = AddButton("", 364, 4, 30, 23, () => _main.ShowFull());
+                _btnFull.Image = FullViewIcon();   // Gegenstueck zum Symbol "Compact" (#32)
+                _btnFull.AccessibleName = "Full view";
                 _tip.SetToolTip(_btnTop, "Keep this window on top");
-                _tip.SetToolTip(_btnFull, "Back to the full window");
+                _tip.SetToolTip(_btnFull, "Full view: back to the full window");
 
                 _cmbEncoder = Add(new FlexComboBox { DropDownStyle = ComboBoxStyle.DropDownList }, 6, 34, 107, 23);
                 foreach (var codec in PlutoProfileSettings.Encoders)
@@ -154,11 +191,11 @@ namespace DH1RK
                     _tabs[i] = AddButton(Groups[i], 6 + i * 104, 62, 100, 23, () => { _group = group; Sync(); });
                 }
                 _tip.SetToolTip(_tabs[0], "Narrow: 125 kS and less");
-                _tip.SetToolTip(_tabs[1], "Typical: 500, 333 and 250 kS");
+                _tip.SetToolTip(_tabs[1], "Normal: 500, 333 and 250 kS");
                 _tip.SetToolTip(_tabs[2], "Wide: 1000 kS and more");
 
                 Add(_ptt, 6, 184, 242, 94);
-                _ptt.Click += (s, e) => PttClicked();
+                _ptt.Click += (s, e) => _main.PttClicked();
                 _btnStop = AddButton("Stop", 252, 184, 62, 94, async () => await StopAllAsync());
                 _btnStop.LitWhenEnabled = true;
                 _btnStop.DimWhenDisabled = true;
@@ -389,38 +426,6 @@ namespace DH1RK
 
             // ---- PTT -------------------------------------------------------------------------------------------------
 
-            /// <summary>Warum PTT nicht eingeschaltet werden darf; null = frei. Ausschalten ist immer moeglich.</summary>
-            private string LockReason()
-            {
-                if (_main.CurrentDevice()?.RxOnly == true) return "locked: device is RX only";
-                if (!_main._plutoReachable) return "locked: device not reachable";
-                if (_main.Btn_Status_LOCAL) return "locked: LOC, local only";
-                if (_main.BandPlanLock() != null) return "locked: 500 kS+ above " + PlutoSpectrumWidget.No500KsAboveMHz.ToString("0", CultureInfo.InvariantCulture) + " MHz";
-                if (_main.OccupiedChannel() != null) return "locked: channel occupied";
-                return _main.FfmpegActive ? null : "locked: pick a preset first";
-            }
-
-            private void PttClicked()
-            {
-                if (_main._pttOn || _main._pttWait != null) { _main.BtnPTT_Click(_main.btnPTT, EventArgs.Empty); return; }
-                if (LockReason() != null) return;   // ohne laufenden Encoder gesperrt: den startet der Anwender
-                _main.BtnPTT_Click(_main.btnPTT, EventArgs.Empty);
-            }
-
-            private void SyncPtt()
-            {
-                string locked = LockReason();
-
-                if (_main._pttOn)
-                    _ptt.Show(CompactPttButton.Look.OnAir, "ON AIR", _main.lblTxClock.Text);
-                else if (_main._pttWait != null)
-                    _ptt.Show(CompactPttButton.Look.Starting, "WAIT", "click: cancel");
-                else if (locked != null)
-                    _ptt.Show(CompactPttButton.Look.Locked, "PTT", locked);
-                else
-                    _ptt.Show(CompactPttButton.Look.Idle, "PTT", "encoder running");
-            }
-
             // ---- Spektrum, Regler, Player ----------------------------------------------------------------------------
 
             private bool Sending() { return _main._pttOn || _main._pttWait != null; }
@@ -572,7 +577,7 @@ namespace DH1RK
                 for (int i = 0; i < _tabs.Length; i++) _tabs[i].Active = i == _group;
                 SyncPresets();
                 SyncPlayers();
-                SyncPtt();
+                _main.SyncPttButton(_ptt);
                 _btnStop.Enabled = _main._activeProfileButton != null || _main._pttOn;
 
                 int drv = _main.tbPower.Value;
