@@ -16,6 +16,7 @@ namespace DH1RK
         private static readonly Color TrackEdgeColor = Color.FromArgb(255, 48, 48, 48);
         private static readonly Color FillTopColor = Color.FromArgb(255, 51, 78, 102);
         private static readonly Color FillBottomColor = Color.FromArgb(255, 4, 39, 71);
+        private static readonly Color WideBottomColor = Color.FromArgb(255, 0, 73, 129);
         private static readonly Color KnobLightColor = Color.FromArgb(255, 207, 207, 207);
         private static readonly Color KnobDarkColor = Color.FromArgb(255, 171, 172, 174);
         private static readonly Color KnobRimColor = Color.FromArgb(255, 68, 68, 68);
@@ -28,6 +29,9 @@ namespace DH1RK
         private bool _dragging = false;
 
         public event EventHandler ValueChanged;
+
+        /// <summary>The wide blue knob of the DRV fader (CompactFader), lying across the track.</summary>
+        public bool WideKnob { get; set; }
 
         public FlexSlider()
         {
@@ -109,7 +113,7 @@ namespace DH1RK
         public const int StandardHeight = 26;
         private const int StandardKnobDiameter = 13;
 
-        private int KnobDiameter => Math.Max(10, Math.Min(StandardKnobDiameter, Height - 4));
+        private int KnobDiameter => WideKnob ? 13 : Math.Max(10, Math.Min(StandardKnobDiameter, Height - 4));
 
         private void SetValueFromMouse(int x)
         {
@@ -222,7 +226,7 @@ namespace DH1RK
             g.SmoothingMode = SmoothingMode.AntiAlias;
 
             int d = KnobDiameter;
-            int track_height = 8;
+            int track_height = WideKnob ? 10 : 8;
             float track_left = d / 2f;
             float track_right = Width - d / 2f - 1;
             if (track_right <= track_left)
@@ -253,6 +257,17 @@ namespace DH1RK
 
                 using (var edge = new Pen(TrackEdgeColor))
                     g.DrawPath(edge, track_path);
+            }
+
+            if (WideKnob)
+            {
+                g.SmoothingMode = SmoothingMode.None;
+                int middle = (int)Math.Round(knob_x), length = Math.Min(26, Height);
+                var thumb = new Rectangle(middle - d / 2, (Height - length) / 2, d, length);
+                using (var face = new LinearGradientBrush(new Rectangle(thumb.X - 1, thumb.Y, thumb.Width + 2, thumb.Height), Color.FromArgb(79, 180, 255), WideBottomColor, LinearGradientMode.Horizontal))
+                    g.FillRectangle(face, thumb);
+                g.FillRectangle(Brushes.White, middle, thumb.Y + 3, 1, thumb.Height - 6);
+                return;
             }
 
             var knob = new RectangleF(knob_x - d / 2f, knob_y - d / 2f, d, d);

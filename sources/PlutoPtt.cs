@@ -184,12 +184,22 @@ namespace DH1RK
             int fineTuneKHz = (int)Math.Round(sel.FineTuneKHz);
             tbFineFreqTune.Value = Math.Max(tbFineFreqTune.Minimum, Math.Min(tbFineFreqTune.Maximum, fineTuneKHz));
             lblFineFreqTuneValue.Text = tbFineFreqTune.Value + " kHz";
-            lblChannelInfo.Text = $"Channel: {sel.ChannelLabel}";
             lblDownlinkInfo.Text = $"Downlink: {sel.DownlinkMHz:0.000} MHz";
             lblUplinkInfo.Text = $"Uplink: {sel.UplinkMHz:0.000} MHz";
             _markerDownlinkMHz = sel.DownlinkMHz + fineTuneKHz / 1000.0;
             _markerChannelLabel = sel.ChannelLabel;
             UpdateSpectrumMarker();
+            UpdateChannelInfo();
+        }
+
+        /// <summary>The field "Channel" names the chosen frequency in the grid of the selected symbol rate (#32).</summary>
+        private void UpdateChannelInfo()
+        {
+            double.TryParse(CmbDatvSr.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double sr);
+            _spectrumWidget?.SetSymbolRate(sr);
+            if (_markerDownlinkMHz == null) return;
+            string name = sr > 0 ? _spectrumWidget?.ChannelName(sr, _markerDownlinkMHz.Value) : null;
+            lblChannelInfo.Text = "Channel: " + (name?.Replace("KS", "KS - CH ") ?? _markerChannelLabel);
         }
 
         private double? _markerDownlinkMHz;

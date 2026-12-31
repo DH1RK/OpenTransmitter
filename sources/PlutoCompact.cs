@@ -35,7 +35,7 @@ namespace DH1RK
             if (_btnCompact == null) return;
             int left = centerX - PointToScreen(Point.Empty).X - _btnCompact.Width / 2;
             _btnCompact.Left = Math.Min(left, ClientSize.Width - _btnCompact.Width - 2);
-            _tabStrip.Invalidate();   // die Geraete-Info endet links vom Button
+            _tabStrip.Invalidate();
         }
 
         /// <summary>Das Hauptfenster ausblenden und die Kompaktansicht zeigen.</summary>
@@ -158,7 +158,7 @@ namespace DH1RK
                 _tip.SetToolTip(_tabs[2], "Wide: 1000 kS and more");
 
                 Add(_ptt, 6, 184, 242, 94);
-                _ptt.Click += (s, e) => PttClicked();
+                _ptt.Click += (s, e) => _main.PttClicked();
                 _btnStop = AddButton("Stop", 252, 184, 62, 94, async () => await StopAllAsync());
                 _btnStop.LitWhenEnabled = true;
                 _btnStop.DimWhenDisabled = true;
@@ -389,38 +389,6 @@ namespace DH1RK
 
             // ---- PTT -------------------------------------------------------------------------------------------------
 
-            /// <summary>Warum PTT nicht eingeschaltet werden darf; null = frei. Ausschalten ist immer moeglich.</summary>
-            private string LockReason()
-            {
-                if (_main.CurrentDevice()?.RxOnly == true) return "locked: device is RX only";
-                if (!_main._plutoReachable) return "locked: device not reachable";
-                if (_main.Btn_Status_LOCAL) return "locked: LOC, local only";
-                if (_main.BandPlanLock() != null) return "locked: 500 kS+ above " + PlutoSpectrumWidget.No500KsAboveMHz.ToString("0", CultureInfo.InvariantCulture) + " MHz";
-                if (_main.OccupiedChannel() != null) return "locked: channel occupied";
-                return _main.FfmpegActive ? null : "locked: pick a preset first";
-            }
-
-            private void PttClicked()
-            {
-                if (_main._pttOn || _main._pttWait != null) { _main.BtnPTT_Click(_main.btnPTT, EventArgs.Empty); return; }
-                if (LockReason() != null) return;   // ohne laufenden Encoder gesperrt: den startet der Anwender
-                _main.BtnPTT_Click(_main.btnPTT, EventArgs.Empty);
-            }
-
-            private void SyncPtt()
-            {
-                string locked = LockReason();
-
-                if (_main._pttOn)
-                    _ptt.Show(CompactPttButton.Look.OnAir, "ON AIR", _main.lblTxClock.Text);
-                else if (_main._pttWait != null)
-                    _ptt.Show(CompactPttButton.Look.Starting, "WAIT", "click: cancel");
-                else if (locked != null)
-                    _ptt.Show(CompactPttButton.Look.Locked, "PTT", locked);
-                else
-                    _ptt.Show(CompactPttButton.Look.Idle, "PTT", "encoder running");
-            }
-
             // ---- Spektrum, Regler, Player ----------------------------------------------------------------------------
 
             private bool Sending() { return _main._pttOn || _main._pttWait != null; }
@@ -572,7 +540,7 @@ namespace DH1RK
                 for (int i = 0; i < _tabs.Length; i++) _tabs[i].Active = i == _group;
                 SyncPresets();
                 SyncPlayers();
-                SyncPtt();
+                _main.SyncPttButton(_ptt);
                 _btnStop.Enabled = _main._activeProfileButton != null || _main._pttOn;
 
                 int drv = _main.tbPower.Value;

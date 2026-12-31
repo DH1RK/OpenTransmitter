@@ -282,10 +282,9 @@ namespace DH1RK
                 WrapContents = true,
             };
             grpPlayer.Controls.Add(flowPlayer);
-            // Belegung aus der Programmliste (PlutoPrograms.cs); Hoehe fest fuer eine Reihe
+            // Belegung aus der Programmliste (PlutoPrograms.cs); Hoehe fest fuer zwei Reihen
             flowPlayer.AutoSize = false;
-            flowPlayer.Height = ConnectButtonHeight + 6;
-            flowPlayer.WrapContents = false;
+            flowPlayer.Height = 2 * (ConnectButtonHeight + 6);
             _playerFlow = flowPlayer;
             EnableDrop(flowPlayer, true);
             var playerMenu = new ContextMenuStrip();
@@ -378,32 +377,23 @@ namespace DH1RK
             // "Transmit" rechts neben den Profilen (vom Profil zur PTT-Taste ist es nah): links PTT, rechts daneben
             // untereinander die Buffer-Graphen, Fine Tune und Power.
             var grpTx = NewGroupAt(panelProfile, "Transmit", 10 + ProfileGroupWidth + 12, grpEncoder.Bottom + 12, totalWidth - ProfileGroupWidth - 12);
-            const int txLeft = 132;
+            const int txLeft = 180;   // links davon DRV und PTT
             int txW = grpTx.ClientSize.Width - txLeft - 8;
             BuildTransmitControls(grpTx, txW);
 
-            // Wertzahl (ohne Einheit) oben rechts neben der Beschriftung statt neben dem Regler -
-            // dadurch kann der Regler selbst die fast volle Breite nutzen.
-            int powerTop = 194;   // unter Fine Tune
-            lblPowerValue = new Label { Left = txLeft + txW - 110, Top = powerTop - 4, Width = 110, Height = 28, ForeColor = ThemeAccent, Font = new Font(Font.FontFamily, 16f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight };
+            // tbPower haelt den DRV-Wert (Zehntel-dB); bedient wird der Regler wie in der Kompaktansicht (BuildDrvFader).
+            lblPowerValue = new Label { ForeColor = ThemeAccent, Font = new Font(Font.FontFamily, 15f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter };
             grpTx.Controls.Add(lblPowerValue);
-            var lblPowerCaption = new Label { Text = "Power [dBm]", Left = txLeft, Top = powerTop + 8, Width = txW - 116, Height = 18, ForeColor = ThemeText, Font = new Font(Font, FontStyle.Bold) };
-            grpTx.Controls.Add(lblPowerCaption);
-            BuildStoredHint(grpTx, txLeft + 100, powerTop + 8);
 
-            // Caption-Label ist knapp am Text bemessen (Height=18 statt RowHeight-6=25) - sonst blieb
-            // trotz "+2" Abstand ein optischer Leerraum von ~12px zwischen Text und Regler, weil der
-            // Text oben im (zu hohen) Label-Rahmen sitzt statt diesen ganz auszufuellen.
-            int sliderTop = lblPowerValue.Bottom + 4;
             // PreciseTrackBar statt TrackBar: die native Mausrad->SmallChange-Umrechnung war ungenau
             // (0.6dB statt 0.5dB/Tick live bestaetigt) - siehe PreciseTrackBar-Dokumentation.
             // WheelStep=1 = 0.1dB/Tick (Rohwert ist Zehntel-dB, siehe /10.0-Skalierung unten).
-            tbPower = new PreciseTrackBar { WheelStep = 1, Left = txLeft, Top = sliderTop, Width = txW, Height = RowHeight - 8, Minimum = -800, Maximum = 0, LargeChange = 10, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left };
+            tbPower = new PreciseTrackBar { Visible = false, WheelStep = 1, Left = txLeft, Top = 0, Width = txW, Height = RowHeight - 8, Minimum = -800, Maximum = 0, LargeChange = 10, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left };
             grpTx.Controls.Add(tbPower);
             tbPower.Value = -340;
             tbPower.ValueChanged += (s, e) =>
             {
-                lblPowerValue.Text = FormatSliderValue(tbPower.Value, 10.0, "0.0", "");
+                lblPowerValue.Text = FormatSliderValue(tbPower.Value, 10.0, "0.0", " dBm");
                 ShowDrvLimit();
                 // DRV [dBm] im Settings-Rahmen parallel nachziehen (ohne dessen eigenes Live-Senden auszuloesen)
                 if (NudDrv != null)
@@ -442,11 +432,11 @@ namespace DH1RK
                 _powerApplyDebounce.Stop();
                 _powerApplyDebounce.Start();
             };
-            lblPowerValue.Text = FormatSliderValue(tbPower.Value, 10.0, "0.0", "");
+            lblPowerValue.Text = FormatSliderValue(tbPower.Value, 10.0, "0.0", " dBm");
 
             // Fine Tune [kHz] - direkt unter Power, gleiches Live-Prinzip (MQTT statt vollem Modulator-
             // Save): Bereich +-150kHz laut Pluto.md ("finefreqtune (Feinabstimmung +-150 kHz)").
-            int fineTop = 150;   // unter den Graphen
+            int fineTop = 156;   // unter den Graphen
             lblFineFreqTuneValue = new Label { Left = txLeft + txW - 70, Top = fineTop, Width = 70, Height = 18, ForeColor = ThemeAccent, Font = new Font(Font, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight, Anchor = AnchorStyles.Top | AnchorStyles.Left };
             grpTx.Controls.Add(lblFineFreqTuneValue);
             var lblFineFreqTuneCaption = new Label { Text = "Fine Tune [kHz]", Left = txLeft, Top = fineTop, Width = lblFineFreqTuneValue.Left - txLeft - 8, Height = 18, ForeColor = ThemeText, Font = new Font(Font, FontStyle.Bold), Anchor = AnchorStyles.Top | AnchorStyles.Left };
@@ -455,7 +445,7 @@ namespace DH1RK
             int fineSliderTop = lblFineFreqTuneCaption.Bottom + 4;
             // PreciseTrackBar statt TrackBar: die native Mausrad->SmallChange-Umrechnung war ungenau
             // (SmallChange=5 ergab live 6kHz/Tick statt 5) - siehe PreciseTrackBar-Dokumentation.
-            tbFineFreqTune = new PreciseTrackBar { WheelStep = 5, Left = txLeft, Top = fineSliderTop, Width = txW, Height = RowHeight - 8, Minimum = -50, Maximum = 50, LargeChange = 10, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left };
+            tbFineFreqTune = new PreciseTrackBar { WideKnob = true, WheelStep = 5, Left = txLeft, Top = fineSliderTop, Width = txW, Height = 32, Minimum = -50, Maximum = 50, LargeChange = 10, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left };
             grpTx.Controls.Add(tbFineFreqTune);
             tbFineFreqTune.Value = 0;
             tbFineFreqTune.ValueChanged += (s, e) => lblFineFreqTuneValue.Text = tbFineFreqTune.Value + " kHz";
@@ -479,6 +469,8 @@ namespace DH1RK
                 _fineTuneApplyDebounce.Start();
             };
             lblFineFreqTuneValue.Text = "0 kHz";
+
+            BuildTransmitButtons(grpTx);
 
             FinishGroup(grpTx);
 
@@ -564,8 +556,14 @@ namespace DH1RK
 
             string channelListPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.ExecutablePath), "pluto_channels.txt");
             _spectrumWidget = new PlutoSpectrumWidget(picSpectrum, pnlSpectrumFrame, channelListPath, () => _localSettings.SpectrumFallbackUrl);
-            AddSpectrumSourceButton(panelProfile, grpSpectrum);
+            _spectrumWidget.SetSource(_localSettings.SpectrumSource);
+            _spectrumWidget.SourceModeChanged += mode =>
+            {
+                _localSettings.SpectrumSource = mode;
+                _localSettingsManager.SaveSettings(_localSettings);
+            };
             UpdateSpectrumMarker();
+            CmbDatvSr.TextChanged += (s, e) => UpdateChannelInfo();
             _spectrumWidget.ChannelSelected += async sel =>
             {
                 // Per DevTools am echten Geraet verifiziert (info/ModulatorSave.png): die Seite sendet
@@ -584,26 +582,6 @@ namespace DH1RK
 
             // Initiale ComboBox/NumericUpDown-Werte (frueher Form1.PerformStartupSetup()).
             Init_Paramaters();
-        }
-
-        /// <summary>Button on the frame of "Reception Spectrum": a click switches Auto - BATC - Fallback (#29).</summary>
-        private void AddSpectrumSourceButton(Control panel, GroupBox group)
-        {
-            var modes = new[] { "Auto", "BATC", "Fallback" };
-            var button = AddFrameButton(panel, group, "Source: Fallback");   // the longest text gives the width
-            ShrinkFrameButtons(button);
-            string mode = modes.Contains(_localSettings.SpectrumSource) ? _localSettings.SpectrumSource : "Auto";
-            button.Text = "Source: " + mode;
-            if (mode != "Auto") _spectrumWidget.SetSource(mode);
-            _netTip.SetToolTip(button, "Reception spectrum: click to switch\nAuto: BATC, the fallback while BATC delivers nothing\nBATC: only the BATC / AMSAT-UK server\nFallback: only the address under Control, \"Spectrum fallback\"");
-            button.Click += (s, e) =>
-            {
-                mode = modes[(Array.IndexOf(modes, mode) + 1) % modes.Length];
-                button.Text = "Source: " + mode;
-                _spectrumWidget.SetSource(mode);
-                _localSettings.SpectrumSource = mode;
-                _localSettingsManager.SaveSettings(_localSettings);
-            };
         }
     }
 }

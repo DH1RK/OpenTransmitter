@@ -152,9 +152,11 @@ namespace DH1RK
             {
                 var buttons = FillButtons(_playerFlow, Programs.Players, false);
                 buttons.ForEach(b => { b.Margin = new Padding(3); b.Width = FittedWidth(b); });
-                // eine Reihe: passen sie nicht, werden alle gleich schmaler (voller Name im Tooltip)
-                if (buttons.Sum(b => b.Width + 6) > _playerFlow.Width)
-                    buttons.ForEach(b => b.Width = _playerFlow.Width / buttons.Count - 6);
+                // zwei Reihen (#32), die erste mit fuenf; passen sie nicht, werden alle gleich schmaler (voller Name im Tooltip)
+                int perRow = Math.Max(5, (buttons.Count + 1) / 2);
+                if (buttons.Take(perRow).Sum(b => b.Width + 6) > _playerFlow.Width || buttons.Skip(perRow).Sum(b => b.Width + 6) > _playerFlow.Width)
+                    buttons.ForEach(b => b.Width = _playerFlow.Width / perRow - 6);
+                for (int i = 0; i < buttons.Count; i++) _playerFlow.SetFlowBreak(buttons[i], i == perRow - 1);
             }
         }
 
