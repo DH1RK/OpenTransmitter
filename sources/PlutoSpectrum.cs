@@ -347,8 +347,8 @@ namespace DH1RK
                 g.FillPolygon(tip, new[] { new PointF(x - 5, PointerTop), new PointF(x + 5, PointerTop), new PointF(x, PointerTop + 7) });
         }
 
-        /// <summary>Oben, wie in der Kompaktansicht: hinter der Quelle der Kanal unter der Maus, in der Mitte beim Senden der
-        /// Pegel gegen die Bake.</summary>
+        /// <summary>Oben, wie in der Kompaktansicht: hinter der Quelle der Kanal unter der Maus, beim Senden neben dem Zeiger
+        /// der Pegel gegen die Bake.</summary>
         private void DrawPointerText(Graphics g)
         {
             var hover = _hoverCell;
@@ -363,8 +363,14 @@ namespace DH1RK
             bool over = _transmitSr >= 500 && dbb.Value > OverPowerDbb;
             using (var font = new Font("Segoe UI", 10.5f, FontStyle.Bold))
             using (var brush = new SolidBrush(over ? Color.FromArgb(255, 80, 80) : Color.FromArgb(120, 240, 120)))
-            using (var format = new StringFormat { Alignment = StringAlignment.Center })
-                g.DrawString(dbb.Value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + " dBb", font, brush, _pic.Width / 2f, PointerTop);
+            {
+                string text = dbb.Value.ToString("+0.0;-0.0;0.0", CultureInfo.InvariantCulture) + " dBb";
+                // rechts neben dem belegten Band, am rechten Rand links davon
+                float x = FreqToX(_markerMHz.Value), half = FreqToX(_markerMHz.Value + _transmitSr * 1.35 / 2000) - x;
+                float width = g.MeasureString(text, font).Width, left = x + half + 4;
+                if (left + width > _pic.Width - 2) left = x - half - 4 - width;
+                g.DrawString(text, font, brush, left, PointerTop);
+            }
         }
 
         private int StripHeight => RowHeight * RowTiers.Length + 4;

@@ -92,14 +92,14 @@ namespace DH1RK
             // Beschriftungen dort knapper sind als links. Nach dem Aufbau einer Gruppe, vor FinishGroup.
             void MoveRight(GroupBox g)
             {
-                const int move = 30;   // Beschriftungen beginnen unter dem "t" des Tabs "Control"
+                const int move = 30, captions = 7;   // Beschriftungen und CheckBoxen stehen noch "captions" weiter rechts als die Felder
                 int trim = Math.Max(0, _labelWidthOverride - shift - 6), limit = g.ClientSize.Width - 12;
                 foreach (Control c in g.Controls)
                 {
                     if (c.Left < col2 || c == lblFreqCorrectionValue) continue;   // die ppm-Anzeige gehoert zum Regler
                     bool caption = c.Left < col2 + 20;   // Beschriftung oder CheckBox
-                    c.Left += caption ? move : move - trim;
-                    if (caption && c is Label && !c.AutoSize) c.Width -= trim;
+                    c.Left += caption ? move + captions : move - trim;
+                    if (caption && c is Label) c.Width = TextRenderer.MeasureText(c.Text, c.Font).Width;   // einzeilig, Hoehe bleibt
                     if (!(c is CheckBox) && !(c is Label && c.AutoSize) && c.Right > limit) c.Width = limit - c.Left;
                 }
             }

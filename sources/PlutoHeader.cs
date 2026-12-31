@@ -124,34 +124,35 @@ namespace DH1RK
 
             TraceBar Graph(string caption, string unit, int y, System.Func<Color> color)
             {
-                var trace = new TraceBar(caption, unit) { Left = grp.ClientSize.Width - graphWidth - 8, Top = y, Width = graphWidth, Height = 60, Led = color };   // Hoehe wie "ADC peak" in OpenReceiver
+                var trace = new TraceBar(caption, unit) { Left = grp.ClientSize.Width - graphWidth - 8, Top = y, Width = graphWidth, Height = 58, Led = color };   // Hoehe wie "ADC peak" in OpenReceiver
                 grp.Controls.Add(trace);
                 _tzControls.Add(trace);
                 return trace;
             }
-            traceTzQueue = Graph("Buffer queue", " fr", 22, () => _tzQueueLedColor);
-            traceTzInput = Graph("Input bitrate", " kbit/s", 86, () => _tzInputLedColor);
+            traceTzQueue = Graph("Buffer queue", " fr", 20, () => _tzQueueLedColor);
+            traceTzInput = Graph("Input data", " kbit/s", 82, () => _tzInputLedColor);
         }
 
         private readonly CompactPttButton _pttBig = new CompactPttButton();
         private readonly CompactFader _drvFader = new CompactFader { DarkFill = true };
 
-        /// <summary>PTT und DRV wie in der Kompaktansicht (#32): links der senkrechte Regler, daneben PTT hochkant.</summary>
+        /// <summary>PTT und DRV wie in der Kompaktansicht (#32): links der senkrechte Regler mit seinem Wert, rechts unten
+        /// PTT quer (darueber die Graphen und Fine Tune).</summary>
         private void BuildTransmitButtons(GroupBox grp)
         {
-            _pttBig.SetBounds(64, 56, 104, 178);
+            _pttBig.SetBounds(81, 198, grp.ClientSize.Width - 81 - 8, 43);
             _pttBig.Click += (s, e) => PttClicked();
             grp.Controls.Add(_pttBig);
 
             const int column = 8;
             grp.Controls.Add(new Label { Text = "DRV", Left = column, Top = 18, Width = 52, Height = 18, ForeColor = ThemeText, TextAlign = ContentAlignment.MiddleCenter });
-            _drvFader.SetBounds(column + 4, 36, 44, 206);
+            _drvFader.SetBounds(column + 4, 36, 44, 212);   // die Schiene endet mit PTT
             _drvFader.BackColor = grp.BackColor;
             _drvFader.Moved += value => tbPower.Value = value;
             _drvFader.ResetAsked += () => ResetDrvToProfile();
             _drvFader.StoreAsked += () => StoreDrvInProfile();
             grp.Controls.Add(_drvFader);
-            lblPowerValue.SetBounds(58, 20, 116, 32);   // ueber der PTT-Taste
+            lblPowerValue.SetBounds(5, 247, 74, 16);   // unter Regler und PTT
             BuildStoredHint(grp, column + 4, 18);
             _netTip.SetToolTip(_drvFader, "PRF_DRV [dBm] = tx/gain of the device, 0 dB is its maximum; limited to DEV_DrvMax (red line)\nRight-click: back to the value of the profile\nHold the right button 3 s: store it in the profile");
 
