@@ -156,7 +156,7 @@ namespace DH1RK
                 _main = main;
                 AutoScaleMode = AutoScaleMode.None;
                 Font = DarkTheme.StandardFont();
-                Text = "OpenTransmitter " + Application.ProductVersion;   // Release, ggf. mit Abstand zum Tag und "-dirty"
+                Text = main.Text;   // derselbe Titel wie im Hauptfenster
                 Icon = main.Icon;
                 BackColor = DarkTheme.Frame;
                 ForeColor = Color.White;

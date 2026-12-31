@@ -35,6 +35,9 @@ Since R01.02:
 - **Reception spectrum in the colours of OpenReceiver** (#35)
   Blue gradient background and a light grey curve, in the full and the compact view.
 
+- **Title bar** (#35)
+  The title reads *OpenTransmitter (DH1RK) - release*, also in the compact view. In the full window *Minimize* stands where *Maximize* was, so *Help* stays visible.
+
 - **Supplied profiles updated**
   Audio delay, drive level and status values; some profiles are new. An existing installation keeps its own profiles and does not get the new ones added.
 
