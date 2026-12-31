@@ -17,7 +17,7 @@ namespace DH1RK
 
         private const string VideoGuideUrl = "https://www.youtube.com";    // die Startseite, bis es das Video gibt
 
-        private TitleBarButtonWindow _donateButton, _helpButton;
+        private TitleBarButtonWindow _donateButton, _helpButton, _minimizeButton;
         private ContextMenuStrip _helpMenu;
 
         private void BuildTitleBarButtons()
@@ -25,6 +25,8 @@ namespace DH1RK
             _donateButton = new TitleBarButtonWindow("\u2665 Boost your Karma", "Donate: support the development (opens PayPal in the browser)");
             _donateButton.Clicked += () => OpenInBrowser(DonateUrl);
             _helpButton = new TitleBarButtonWindow("Help", "Website, video guide and disclaimer");
+            _minimizeButton = new TitleBarButtonWindow("", "Minimize");
+            _minimizeButton.Clicked += () => WindowState = FormWindowState.Minimized;
             _helpMenu = new ContextMenuStrip { Font = new Font("Segoe UI Semibold", 10f), ShowImageMargin = false };
             _helpMenu.Items.Add("Website", null, (s, e) => OpenInBrowser(HelpUrl));
             _helpMenu.Items.Add("Video guide", null, (s, e) => OpenInBrowser(VideoGuideUrl));
@@ -39,12 +41,13 @@ namespace DH1RK
             {
                 _donateButton.Owner = this;
                 _helpButton.Owner = this;
+                _minimizeButton.Owner = this;
                 PlaceTitleBarButtons();
             };
             Move += (s, e) => PlaceTitleBarButtons();
             Resize += (s, e) => PlaceTitleBarButtons();
             TextChanged += (s, e) => PlaceTitleBarButtons();
-            FormClosed += (s, e) => { _donateButton.Dispose(); _helpButton.Dispose(); _helpMenu.Dispose(); };
+            FormClosed += (s, e) => { _donateButton.Dispose(); _helpButton.Dispose(); _minimizeButton.Dispose(); _helpMenu.Dispose(); };
         }
 
         // "Help" steht rechts, "Boost your Karma" links davon; bei schmalem Fenster faellt zuerst dieses weg
@@ -57,7 +60,7 @@ namespace DH1RK
                 && DwmGetWindowAttribute(Handle, 5 /* DWMWA_CAPTION_BUTTON_BOUNDS */, out WindowRectangle buttons, Marshal.SizeOf(typeof(WindowRectangle))) == 0
                 && buttons.Bottom > buttons.Top))
             {
-                _donateButton.Visible = _helpButton.Visible = false;
+                _donateButton.Visible = _helpButton.Visible = _minimizeButton.Visible = false;
                 return;
             }
 
@@ -65,18 +68,22 @@ namespace DH1RK
             PlaceCompactButton();
             int height = Math.Max(16, buttons.Bottom - buttons.Top - 6);
             int top = window.Top + buttons.Top + 3;
-            int right = window.Left + buttons.Left - 8;
+            // Windows kann nur "Maximieren" nicht weglassen, sondern zeigt es grau. Deshalb liegt ein eigenes "Minimieren"
+            // darueber, und "Help" verdeckt das Minimieren von Windows: so ruecken die Buttons eine Stelle nach rechts.
+            int slot = (buttons.Right - buttons.Left) / 3;
+            int buttonsLeft = window.Left + buttons.Left;
+            _minimizeButton.Bounds = new Rectangle(buttonsLeft + slot, window.Top + buttons.Top + 1, slot, buttons.Bottom - buttons.Top - 1);
+            _minimizeButton.Visible = true;
+            var helpSlot = new Rectangle(buttonsLeft, window.Top + buttons.Top + 1, slot, buttons.Bottom - buttons.Top - 1);
+            _helpButton.Bounds = helpSlot;
+            _helpButton.Visible = true;
+            int right = buttonsLeft - 4;
             int titleEnd = window.Left + TextRenderer.MeasureText(Text, SystemFonts.CaptionFont).Width + 50;
 
-            foreach (var button in new[] { _helpButton, _donateButton })
-            {
-                int width = button.WidthFor(height);
-                int left = right - width;
-                bool fits = left > titleEnd;
-                if (fits) button.Bounds = new Rectangle(left, top, width, height);
-                button.Visible = fits;
-                right = left - 4;
-            }
+            int width = _donateButton.WidthFor(height);
+            bool fits = right - width > titleEnd;
+            if (fits) _donateButton.Bounds = new Rectangle(right - width, top, width, height);
+            _donateButton.Visible = fits;
         }
 
         private static void OpenInBrowser(string url)
@@ -155,6 +162,11 @@ namespace DH1RK
         {
             using (var back = new SolidBrush(_hover ? Color.FromArgb(63, 70, 76) : BackColor))
                 e.Graphics.FillRectangle(back, ClientRectangle);
+            if (_caption.Length == 0)    // das Zeichen "Minimieren"
+            {
+                e.Graphics.DrawLine(Pens.White, Width / 2 - 5, Height / 2, Width / 2 + 5, Height / 2);
+                return;
+            }
             TextRenderer.DrawText(e.Graphics, _caption, FontFor(Height), ClientRectangle, Color.FromArgb(100, 180, 255),
                 TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }

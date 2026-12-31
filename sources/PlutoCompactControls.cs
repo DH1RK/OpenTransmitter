@@ -294,6 +294,16 @@ namespace DH1RK
         public bool Unknown;     // not received by the fallback (#29)
     }
 
+    /// <summary>Farben beider Empfangsspektren (volle und kompakte Ansicht), wie in OpenReceiver.</summary>
+    internal static class SpectrumColors
+    {
+        public static readonly Color Top = Color.FromArgb(4, 16, 28);
+        public static readonly Color Bottom = Color.FromArgb(14, 70, 105);
+        public static readonly Color Grid = Color.FromArgb(45, 190, 220, 240);
+        public static readonly Color Fill = Color.FromArgb(120, 205, 215, 222);
+        public static readonly Color Curve = Color.FromArgb(240, 245, 248, 250);
+    }
+
     /// <summary>Kleines Empfangsspektrum: darunter je Kanal ein Strich, der Name des gewaehlten Kanals oben rechts.</summary>
     internal sealed class CompactSpectrum : CompactControl
     {
@@ -367,8 +377,12 @@ namespace DH1RK
             g.Clear(Color.FromArgb(32, 32, 32));
             float z = Zoom;
             int top = Legend, bottom = Height - Ticks, h = Math.Max(1, bottom - top);
-            using (var back = new SolidBrush(Color.FromArgb(20, 20, 20))) g.FillRectangle(back, 0, top, Width, h);
-            using (var grid = new Pen(Color.FromArgb(51, 51, 51)))
+            using (var back = new LinearGradientBrush(new Rectangle(0, top, Math.Max(1, Width), h), SpectrumColors.Top, SpectrumColors.Bottom, LinearGradientMode.Vertical))
+            {
+                back.WrapMode = WrapMode.TileFlipXY;
+                g.FillRectangle(back, 0, top, Width, h);
+            }
+            using (var grid = new Pen(SpectrumColors.Grid))
                 for (int i = 1; i < 4; i++) g.DrawLine(grid, 0, top + h * i / 4, Width, top + h * i / 4);
 
             var selected = Selected;
@@ -396,8 +410,12 @@ namespace DH1RK
                 points[0] = new PointF(0, bottom);
                 points[n - 1] = new PointF(Width, bottom);
                 g.SmoothingMode = SmoothingMode.AntiAlias;
-                using (var fill = new LinearGradientBrush(new Rectangle(0, top - 1, Width, h + 2), Color.FromArgb(204, 79, 180, 255), Color.FromArgb(64, DarkBlue), LinearGradientMode.Vertical))
+                using (var fill = new SolidBrush(SpectrumColors.Fill))
                     g.FillPolygon(fill, points);
+                var curve_points = new PointF[n - 2];
+                Array.Copy(points, 1, curve_points, 0, n - 2);
+                using (var curve = new Pen(SpectrumColors.Curve, 1.2f))
+                    g.DrawLines(curve, curve_points);
                 g.SmoothingMode = SmoothingMode.None;
             }
 

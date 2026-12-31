@@ -158,10 +158,16 @@ namespace DH1RK
             AutoScaleMode = AutoScaleMode.None;
             Font = DarkTheme.StandardFont();
 
+            // kein Maximieren: die Titelleiste bleibt fuer den Titel und die Buttons "Boost your Karma" und "Help"
+            MaximizeBox = false;
+
 #if DEBUG
-            Text = $"OpenTransmitter {Application.ProductVersion} - {BuildInfo.GitUser} - {BuildInfo.GitBranch} - {BuildInfo.CompileTime}";
+            // von einem Branch "issue-35_..." nur "#35", sonst verdraengt der Titel den Button "Help"
+            var issue = System.Text.RegularExpressions.Regex.Match(BuildInfo.GitBranch, @"^issue-(\d+)");
+            string branch = issue.Success ? "#" + issue.Groups[1].Value : BuildInfo.GitBranch;
+            Text = $"OpenTransmitter ({BuildInfo.GitUser}) - {Application.ProductVersion} - {branch}";
 #else
-            Text = $"OpenTransmitter {Application.ProductVersion} - {BuildInfo.GitUser} - {BuildInfo.CompileTime}";
+            Text = $"OpenTransmitter ({BuildInfo.GitUser}) - {Application.ProductVersion}";
 #endif
 
             // Designer-Hoehe (ClientSize) ist bewusst hoch gesetzt, damit weniger AutoScroll-Balken
