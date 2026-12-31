@@ -11,7 +11,7 @@
   "PRF_VideoSize": "1920x1080",
   "PRF_PixelFormat": "4:2:0 10 Bit",
   "PRF_Preset": "9",
-  "PRF_Rolloff": "0.20",
+  "PRF_Rolloff": "0.15",
   "PRF_Pilots": true,
   "PRF_ShortFrame": false,
   "PRF_DRV": -15.5,
