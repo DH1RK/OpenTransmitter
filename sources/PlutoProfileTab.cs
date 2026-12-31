@@ -389,6 +389,7 @@ namespace DH1RK
             grpTx.Controls.Add(lblPowerValue);
             var lblPowerCaption = new Label { Text = "Power [dBm]", Left = txLeft, Top = powerTop + 8, Width = txW - 116, Height = 18, ForeColor = ThemeText, Font = new Font(Font, FontStyle.Bold) };
             grpTx.Controls.Add(lblPowerCaption);
+            BuildStoredHint(grpTx, txLeft + 100, powerTop + 8);
 
             // Caption-Label ist knapp am Text bemessen (Height=18 statt RowHeight-6=25) - sonst blieb
             // trotz "+2" Abstand ein optischer Leerraum von ~12px zwischen Text und Regler, weil der

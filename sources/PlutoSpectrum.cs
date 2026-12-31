@@ -167,7 +167,7 @@ namespace DH1RK
         /// info/SpectrumUsageNok1.png: Zeile-0-Box 3 1 MHz vom echten Traeger entfernt trotzdem rot).</summary>
         private const int FinestTierSymbolRateKs = 125;
 
-        private static readonly string[] RowNames = { "Wide", "Narrow", "VN" };
+        private static readonly string[] RowNames = { "Wide", "Typical", "Narrow" };
 
         private static readonly int[][] RowTiers =
         {
