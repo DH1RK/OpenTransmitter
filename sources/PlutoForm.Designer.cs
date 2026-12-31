@@ -44,7 +44,7 @@ namespace DH1RK
             this.tabControlMain.Location = new System.Drawing.Point(0, 0);
             this.tabControlMain.Name = "tabControlMain";
             this.tabControlMain.SelectedIndex = 0;
-            this.tabControlMain.Size = new System.Drawing.Size(900, 780);
+            this.tabControlMain.Size = new System.Drawing.Size(700, 780);
             this.tabControlMain.TabIndex = 0;
             //
             // tabPagePrograms
@@ -137,9 +137,9 @@ namespace DH1RK
             //
             this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 13F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
-            this.ClientSize = new System.Drawing.Size(900, 1225);
+            this.ClientSize = new System.Drawing.Size(700, 1225);
             this.Controls.Add(this.tabControlMain);
-            this.MinimumSize = new System.Drawing.Size(700, 500);
+            this.MinimumSize = new System.Drawing.Size(600, 500);
             this.Name = "PlutoForm";
             this.StartPosition = System.Windows.Forms.FormStartPosition.CenterScreen;
             this.Text = "OpenTransmitter";

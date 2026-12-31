@@ -16,25 +16,46 @@ namespace DH1RK
         private CompactView _compact;
         private Button _btnCompact;
 
-        /// <summary>"Compact" rechts aussen in der Zeile der Tabs; PlaceCompactButton setzt ihn unter "Maximieren".</summary>
+        /// <summary>Symbol "Compact" rechts aussen in der Zeile der Tabs, so hoch wie ein Tab; rechtsbuendig mit den
+        /// Gruppenrahmen (PlaceCompactButton).</summary>
         private void AddCompactButton()
         {
-            _btnCompact = new FlexButton { Text = "Compact", ForeColor = Color.White, FlatStyle = FlatStyle.Flat, UseVisualStyleBackColor = false, TabStop = false };
+            _btnCompact = new FlexButton { Image = CompactIcon(), Text = "", AccessibleName = "Compact", FlatStyle = FlatStyle.Flat, UseVisualStyleBackColor = false, TabStop = false };
             _btnCompact.FlatAppearance.BorderSize = 0;
             _btnCompact.Click += (s, e) => ShowCompact();
             _tabStrip.Controls.Add(_btnCompact);
-            ShrinkButton(_btnCompact);
-            _btnCompact.Top = (TabRowStrip.TabHeight - _btnCompact.Height) / 2;
-            _btnCompact.Left = _tabStrip.Width - _btnCompact.Width - 8;
-            new ToolTip().SetToolTip(_btnCompact, "Small window with presets, PTT, DRV and spectrum");
+            _btnCompact.SetBounds(_tabStrip.Width - 38, 1, 30, TabRowStrip.TabHeight - 1);
+            new ToolTip().SetToolTip(_btnCompact, "Compact: small window with presets, PTT, DRV and spectrum");
         }
 
-        /// <param name="centerX">Mitte des Fensterknopfs "Maximieren" in Bildschirmkoordinaten.</param>
-        private void PlaceCompactButton(int centerX)
+        /// <summary>Grosses Fenster (Rahmen) mit dem kleinen unten rechts darin.</summary>
+        private static Bitmap CompactIcon()
+        {
+            var bmp = new Bitmap(16, 16);
+            using (var g = Graphics.FromImage(bmp))
+            using (var pen = new Pen(Color.White, 1f))
+            {
+                g.DrawRectangle(pen, 0, 2, 15, 11);
+                g.FillRectangle(Brushes.White, 1, 3, 14, 2);    // Titelzeile
+                g.FillRectangle(Brushes.White, 8, 8, 6, 4);     // die Kompaktansicht
+            }
+            return bmp;
+        }
+
+        /// <summary>Senkrechte Bildlaufleisten der Tabs schmaler (#32).</summary>
+        private static void NarrowScrollBars(Control parent)
+        {
+            foreach (var child in parent.Controls.Cast<Control>().ToList())
+            {
+                NarrowScrollBars(child);
+                if (child is Panel panel && panel.AutoScroll && !(panel is TabPage) && !(panel is FlowLayoutPanel) && !(panel is ButtonGrid)) ThinScrollBar.Attach(panel);
+            }
+        }
+
+        private void PlaceCompactButton()
         {
             if (_btnCompact == null) return;
-            int left = centerX - PointToScreen(Point.Empty).X - _btnCompact.Width / 2;
-            _btnCompact.Left = Math.Min(left, ClientSize.Width - _btnCompact.Width - 2);
+            _btnCompact.Left = ClientSize.Width - 25 - _btnCompact.Width;   // 25 = Bildlaufleiste und Rand neben den Rahmen
             _tabStrip.Invalidate();
         }
 

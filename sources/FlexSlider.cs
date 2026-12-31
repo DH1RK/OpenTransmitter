@@ -33,6 +33,9 @@ namespace DH1RK
         /// <summary>The wide blue knob of the DRV fader (CompactFader), lying across the track.</summary>
         public bool WideKnob { get; set; }
 
+        /// <summary>A locked slider keeps the blue part up to the knob; only the knob shows that it cannot be moved.</summary>
+        public bool BlueWhenDisabled { get; set; }
+
         public FlexSlider()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.UserPaint | ControlStyles.OptimizedDoubleBuffer |
@@ -250,7 +253,7 @@ namespace DH1RK
                 if (fill.Width > 0)
                 {
                     using (var fill_brush = new LinearGradientBrush(new RectangleF(fill.X, fill.Y - 1, fill.Width, fill.Height + 2),
-                               Enabled ? FillTopColor : Color.FromArgb(255, 58, 66, 74), Enabled ? FillBottomColor : Color.FromArgb(255, 36, 42, 48), LinearGradientMode.Vertical))
+                               Enabled || BlueWhenDisabled ? FillTopColor : Color.FromArgb(255, 58, 66, 74), Enabled || BlueWhenDisabled ? FillBottomColor : Color.FromArgb(255, 36, 42, 48), LinearGradientMode.Vertical))
                         g.FillRectangle(fill_brush, fill);
                 }
                 g.ResetClip();

@@ -328,7 +328,7 @@ namespace DH1RK
             int width = _srProfileButtons.Max(b => FittedWidth(b));
             _srProfileButtons.ForEach(b => b.Width = width);
             var grid = (ButtonGrid)_srProfileButtons[0].Parent;
-            _srProfileButtons.ForEach(b => b.Width = Math.Min(width, grid.CellWidth - 6));
+            _srProfileButtons.ForEach(b => b.Width = Math.Min(width, grid.CellWidth - 2));
             grid.Arrange();
         }
 

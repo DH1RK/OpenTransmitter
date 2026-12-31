@@ -104,7 +104,7 @@ namespace DH1RK
             int top = 10;
             // Nur die halbe App-Breite (statt volle Breite wie sonst ueblich) - Layout je Zeile
             // Label links, TraceBar (open_tuner-Stil, wie "Encoding-PC") rechts daneben.
-            int halfWidth = Math.Max(320, panelPluto.ClientSize.Width / 2 - 15);
+            int halfWidth = Math.Max(300, panelPluto.ClientSize.Width / 2 - 15);
             var grpStatus = NewGroupAt(panelPluto, "Pluto Status (live via MQTT)", 10, top, halfWidth);
 
             traceFpgaTemp = AddTraceRow(grpStatus, "FPGA Temp.", " \u00B0C");   // state/main/fpga_temp

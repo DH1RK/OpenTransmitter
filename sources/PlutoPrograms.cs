@@ -154,6 +154,7 @@ namespace DH1RK
                 buttons.ForEach(b => { b.Margin = new Padding(3); b.Width = FittedWidth(b); });
                 // zwei Reihen (#32), die erste mit fuenf; passen sie nicht, werden alle gleich schmaler (voller Name im Tooltip)
                 int perRow = Math.Max(5, (buttons.Count + 1) / 2);
+                if (buttons.Take(perRow).Sum(b => b.Width + 6) > _playerFlow.Width) perRow = (buttons.Count + 1) / 2;
                 if (buttons.Take(perRow).Sum(b => b.Width + 6) > _playerFlow.Width || buttons.Skip(perRow).Sum(b => b.Width + 6) > _playerFlow.Width)
                     buttons.ForEach(b => b.Width = _playerFlow.Width / perRow - 6);
                 for (int i = 0; i < buttons.Count; i++) _playerFlow.SetFlowBreak(buttons[i], i == perRow - 1);

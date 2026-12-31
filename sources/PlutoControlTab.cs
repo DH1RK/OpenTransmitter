@@ -30,12 +30,15 @@ namespace DH1RK
         {
             int top = 10;
 
+            // Alles Rechte rueckt um die Breite von "XO Freq. Correction" nach links (#32, fuer ein schmaleres Fenster).
+            int shift;
             // Beschriftungen nur so breit wie die laengste (fett gesetzt), die Textfelder rutschen dadurch nach links.
             using (var boldFont = new Font(Font, FontStyle.Bold))
             {
                 var labels = new List<string> { "Operator name", "Callsign", "Grid locator", "Provider Name", "Oscillator correction", "Modulator frequency", "Frequency deviation", "XO Freq. Correction", "TS source address" };
                 labels.AddRange(NetworkFields.Select(f => f.label));
                 labels.AddRange(new[] { "Ethernet: MAC", "USB: MAC", "DNS", "MQTT-Broker" });
+                shift = TextRenderer.MeasureText("XO Freq. Correction", boldFont).Width;
                 _labelWidthOverride = labels.Max(s => TextRenderer.MeasureText(s, boldFont).Width) + 12;
             }
 
@@ -84,7 +87,22 @@ namespace DH1RK
             // 2. Spalte in allen zweispaltigen Gruppen: die Beschriftungen beginnen auf der Hoehe der Ueberschrift "Phase [°]"
             // in "Advanced" (zweite Spalte der Regler-Paare, siehe SliderPairGeometry).
             var pairGeo = SliderPairGeometry(grpOp);
-            int col2 = pairGeo.x0 + pairGeo.cellW + pairGeo.gap - 10;   // Versatz relativ zur linken Beschriftung (Left = 10)
+            int col2 = pairGeo.x0 + pairGeo.cellW + pairGeo.gap - 10 - shift + 50;   // +50: gleicher Platz wie vor dem letzten Verschmaelern   // Versatz relativ zur linken Beschriftung (Left = 10)
+            // Die rechte Spalte steht weiter rechts (#32): Beschriftungen um "move", ihre Felder etwas weniger, weil die
+            // Beschriftungen dort knapper sind als links. Nach dem Aufbau einer Gruppe, vor FinishGroup.
+            void MoveRight(GroupBox g)
+            {
+                const int move = 30;   // Beschriftungen beginnen unter dem "t" des Tabs "Control"
+                int trim = Math.Max(0, _labelWidthOverride - shift - 6), limit = g.ClientSize.Width - 12;
+                foreach (Control c in g.Controls)
+                {
+                    if (c.Left < col2 || c == lblFreqCorrectionValue) continue;   // die ppm-Anzeige gehoert zum Regler
+                    bool caption = c.Left < col2 + 20;   // Beschriftung oder CheckBox
+                    c.Left += caption ? move : move - trim;
+                    if (caption && c is Label && !c.AutoSize) c.Width -= trim;
+                    if (!(c is CheckBox) && !(c is Label && c.AutoSize) && c.Right > limit) c.Width = limit - c.Left;
+                }
+            }
             // Zwei Spalten: links Callsign / Grid locator, rechts Operator name / Provider Name.
             int opRow = NextRowTop(grpOp);
             txtOpCall = AddTextRow(grpOp, "Callsign", true, opRow, 0);
@@ -112,6 +130,7 @@ namespace DH1RK
                 }
                 UpdateOperatorDirty();
             };
+            MoveRight(grpOp);
             FinishGroup(grpOp);
             top = grpOp.Bottom + 12;
 
@@ -122,7 +141,8 @@ namespace DH1RK
             // Stand als state/system/xo_correction zurueck (Hz -> ppm). Aufloesung 0.1 ppm (Reglerwert = ppm * 10).
             // Der Regler nimmt nur die linke Spalte ein, rechts daneben steht die Frequenzabweichung.
             int xoSliderRow = NextRowTop(grpConfig);
-            (tbFreqCorrection, lblFreqCorrectionValue) = AddSliderRow(grpConfig, "Oscillator correction", -2000, 2000, wheelStep: 1, rightEdge: 10 + col2 - 8);
+            (tbFreqCorrection, lblFreqCorrectionValue) = AddSliderRow(grpConfig, "Oscillator correction", -2000, 2000, wheelStep: 1, rightEdge: 10 + col2 - 8 + 30);   // bis an die rechte Spalte
+            tbFreqCorrection.BlueWhenDisabled = true;   // am PlutoDVB2 nur Anzeige
             tbFreqCorrection.SmallChange = 1;   // 0.1 ppm (Pfeiltasten, Mausrad)
             tbFreqCorrection.ValueChanged += (s, e) =>
             {
@@ -164,6 +184,7 @@ namespace DH1RK
                 Log.Information("xo_correction = {Hz} gespeichert", hz);
             };
 
+            MoveRight(grpConfig);
             FinishGroup(grpConfig);
             top = grpConfig.Bottom + 12;
             _grpCalibration = grpConfig;
@@ -237,15 +258,20 @@ namespace DH1RK
             btnNetApply.Enabled = false;
             LightWhenEnabled(btnNetApply);
             btnNetApply.Click += async (s, e) => await SaveNetworkAsync();
+            MoveRight(grpNetwork);
+            // die LED an den rechten Rand, der Broker reicht bis davor
+            ledMqtt.Left = grpNetwork.ClientSize.Width - 18;
+            mqttBox.Width = ledMqtt.Left - 2 - mqttBox.Left;
             FinishGroup(grpNetwork);
             top = grpNetwork.Bottom + 12;
             // Zielgeraete (Tezuka / LibreSDR / PlutoSky ...): Auswahl schaltet MQTT-Broker, Weboberflaeche und
             // TS-Ziel um. Gespeichert in PlutoLocalSettings.Devices.
             var grpDev = NewGroup(panelControl, "Device", top);
             // zweispaltig wie "Network"; die Auswahllisten nutzen ihre Spalte ganz
-            int leftRight = col2 + 2, rightRight = grpDev.ClientSize.Width - 12;
+            int leftRight = col2 + 2;
             int devRow = NextRowTop(grpDev);
             _cmbDevice = AddComboRow(grpDev, "Device", new string[0], null, devRow, 0, leftRight);
+            _cmbDevice.Width = col2 + 32 - _cmbDevice.Left;   // bis kurz vor die rechte Spalte
             txtDeviceName = AddTextRow(grpDev, "Name", true, devRow, col2);
             devRow = NextRowTop(grpDev);
             txtMqttHost = AddTextRow(grpDev, "MQTT Host", true, devRow, 0);
@@ -277,21 +303,24 @@ namespace DH1RK
             _btnSetDrvDelta.Enabled = false;   // erst mit gewaehltem Profil
             LightWhenEnabled(_btnSetDrvDelta);
             ShrinkFrameButtons(btnDevDelete, btnDevNew, btnDevScan, _btnSetDrvDelta);
+            MoveRight(grpDev);
             FinishGroup(grpDev);
             top = grpDev.Bottom + 12;
 
             // Eingabegeraete (DirectShow) und UDP-Ziele von ffmpeg: wirken beim naechsten ffmpeg-Start,
             // werden sofort lokal gespeichert (PlutoLocalSettings), nicht in den Profilen.
             var grpFf = NewGroup(panelControl, "FFMPEG settings", top);
-            int ffRow = NextRowTop(grpFf), ffCol2 = col2 - 70;   // frueher umbrechen: die Audio-Kanaele haben lange Namen
-            _cmbVideoDev = AddComboRow(grpFf, "Video device", new string[0], null, ffRow, 0, leftRight - 70);
-            _cmbAudioDev = AddComboRow(grpFf, "Audio device", new string[0], null, ffRow, ffCol2, rightRight);
+            int ffRow = NextRowTop(grpFf);
+            _cmbVideoDev = AddComboRow(grpFf, "Video device", new string[0], null, ffRow, 0, leftRight);
+            _cmbVideoDev.Width = (int)((leftRight + shift - 70 - _cmbVideoDev.Left) * 0.6);   // 60 % der bisherigen Breite
+            _cmbAudioDev = AddComboRow(grpFf, "Audio device", new string[0], null, NextRowTop(grpFf), 0, leftRight);
+            _cmbAudioDev.Width = 268;   // eigene Zeile: die Kanaele haben lange Namen
             _cmbVideoDev.SelectedIndexChanged += (s, e) => OnInputDeviceChanged();
             _cmbAudioDev.SelectedIndexChanged += (s, e) => OnInputDeviceChanged();
             ffRow = NextRowTop(grpFf);
             txtLocalIp = AddTextRow(grpFf, "Local IP", true, ffRow, 0);
             txtLocalIp.Leave += (s, e) => OnFfmpegTargetChanged();
-            txtReceiverIp = AddTextRow(grpFf, "Receiver IP", true, ffRow, ffCol2);   // Ziel der Player-Buttons ohne LOC
+            txtReceiverIp = AddTextRow(grpFf, "Receiver IP", true, ffRow, col2);   // Ziel der Player-Buttons ohne LOC
             txtReceiverIp.Leave += (s, e) => OnFfmpegTargetChanged();
             var nudCoresFree = AddNumRow(grpFf, "CPU cores kept free", 0, Math.Max(0, PhysicalCores - 1), _localSettings?.CoresFree ?? 2, 0);
             UseExactWheelStep(nudCoresFree);
@@ -305,6 +334,7 @@ namespace DH1RK
                 ShowThreads();
             };
             ShowThreads();
+            MoveRight(grpFf);
             FinishGroup(grpFf);
             top = grpFf.Bottom + 12;
 
@@ -316,7 +346,8 @@ namespace DH1RK
             txtTspPort = AddTextRow(grpPorts, "AV1 tsp");   // ganze Breite: dahinter der Programmpfad
             foreach (var box in new[] { txtEitPort, txtTspPort, txtVMixPort }) box.Leave += (s, e) => OnPortsChanged();
             // rechts neben dem tsp-Port: das Programm selbst
-            int tspRight = txtTspPort.Right;
+            MoveRight(grpPorts);
+            int tspRight = txtVMixPort.Right;   // Pfad und "Spectrum fallback" enden wie das Feld "vMix API"
             txtTspPort.Width = 70;
             txtTspPath = new TextBox
             {
@@ -333,6 +364,7 @@ namespace DH1RK
                 _localSettings.SpectrumFallbackUrl = txtSpectrumFallback.Text.Trim();
                 _localSettingsManager.SaveSettings(_localSettings);
             };
+            txtSpectrumFallback.Width = tspRight - txtSpectrumFallback.Left;
             FinishGroup(grpPorts);
             _labelWidthOverride = 0;
             WatchReadOnly(panelControl);

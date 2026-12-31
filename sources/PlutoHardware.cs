@@ -125,10 +125,10 @@ namespace DH1RK
                 radio.CheckedChanged += (s, e) => { if (radio.Checked && !_showingHardware) SelectHardware(radio.Text); };
                 group.Controls.Add(radio);
                 _hardwareButtons.Add(radio);
-                left = radio.Left + radio.PreferredSize.Width + 8;
+                left = radio.Left + radio.PreferredSize.Width + 2;
             }
-            // rechts neben den Radio-Buttons, zwei Zeilen: ffmpeg-Encoder / Ergebnis | Engine
-            _lblEncoderInfo = new Label { Left = left + 6, Top = top - 3, Width = group.ClientSize.Width - left - 14, Height = 34, AutoEllipsis = true, ForeColor = Color.White, Text = "Pick a codec", UseMnemonic = false };
+            // unter den Radio-Buttons, eine Zeile: ffmpeg-Encoder, Ergebnis | Engine
+            _lblEncoderInfo = new Label { Left = 14, Top = top + 22, Width = group.ClientSize.Width - 24, Height = 18, AutoEllipsis = true, ForeColor = Color.White, Text = "Pick a codec", UseMnemonic = false };
             group.Controls.Add(_lblEncoderInfo);
         }
 
@@ -194,18 +194,18 @@ namespace DH1RK
             _lblEncoderInfo.ForeColor = Color.White;
             if (engine == null || !File.Exists(engine))
             {
-                _lblEncoderInfo.Text = name + "\nengine \"" + engineName + "\" not found (tab Command)";
+                _lblEncoderInfo.Text = name + "  engine \"" + engineName + "\" not found (tab Command)";
                 _lblEncoderInfo.ForeColor = Color.Orange;
                 return;
             }
-            _lblEncoderInfo.Text = name + "\nchecking ... | " + engineName;
+            _lblEncoderInfo.Text = name + "  checking ... | " + engineName;
             string cacheKey = engine + "|" + name;
             if (!_encoderChecks.TryGetValue(cacheKey, out var check))
                 _encoderChecks[cacheKey] = check = Task.Run(() => TestEncoder(engine, name));
             string error = await check;
             // inzwischen kann ein anderer Encoder gewaehlt sein
             if (IsDisposed || CurrentTemplateKey() != key) return;
-            _lblEncoderInfo.Text = name + "\n" + (error == null ? "supported by PC" : "not usable on PC") + " | " + engineName;
+            _lblEncoderInfo.Text = name + "  " + (error == null ? "supported by PC" : "not usable on PC") + " | " + engineName;
             _lblEncoderInfo.ForeColor = error == null ? Color.LightGreen : Color.Orange;
         }
 

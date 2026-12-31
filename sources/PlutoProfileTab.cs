@@ -218,12 +218,31 @@ namespace DH1RK
             LblNullShare = new Label { AutoSize = true, ForeColor = ThemeText, BackColor = Color.Transparent, Font = TxtTsRateNeed.Font, Left = TxtTsRateNeed.Right + 4, Top = TxtTsRateNeed.Top + 2 };
             grpSettings.Controls.Add(LblNullShare);
 
+            // Die Eingabefelder ruecken um die Breite eines "Video Rate Used"-Feldes an ihre Beschriftung heran (#32): links
+            // samt dem, was dahinter steht, rechts Beschriftung und Feld mit der linken Spalte und das Feld noch einmal.
+            // hoechstens so weit, dass die Beschriftungen davor ganz bleiben
+            int TextWidth(Control c) => TextRenderer.MeasureText(c.Text, c.Font).Width + 2;
+            int fields = CmbStreamMode.Left;
+            int shift = Math.Min(TxtVideoRateUsed.Width, fields - 12 - grpSettings.Controls.OfType<Label>().Where(c => c.Left == 10 && c.Top < ledRowTop).Max(TextWidth));
+            foreach (Control c in grpSettings.Controls)
+                if (c.Left >= fields && c.Top < ledRowTop && c != ChkPilots && c.Text != "Pilots") c.Left -= shift;
+                else if (c is Label && c.Left == 10 && c.Width > fields - shift - 12) c.Width = fields - shift - 12;
+
             // Beide Spalten in EINEM Rahmen: die Zahlenfelder ruecken in die rechte Haelfte von "Einstellungen"
             // (gleiche Zeilenhoehen wie links, der linke Rahmen gibt die Linien vor).
+            int column = Math.Max(leftWidth - shift, CmbAudioCodec.Right - 2);
+            var captions = grpNum.Controls.OfType<Label>().ToList();
+            int captionLeft = captions.Min(c => c.Left), captionWidth = captions.Max(TextWidth);
             foreach (Control c in grpNum.Controls.Cast<Control>().ToList())
             {
                 grpNum.Controls.Remove(c);
-                c.Left += leftWidth;
+                // Beschriftungen beginnen wie in "Control" unter dem "t" des Tabs; bis zum Rahmen muss noch die GOP-Zeit ("3.0 s") passen
+                if (c is Label) { c.Left += column + 32; c.Width = captionWidth; }
+                else
+                {
+                    c.Left = column + 32 + captionLeft + captionWidth + 6;
+                    c.Width = Math.Min(c.Width, totalWidth - 40 - c.Left);
+                }
                 grpSettings.Controls.Add(c);
             }
             LblGopTime = new Label { AutoSize = true, ForeColor = ThemeText, BackColor = Color.Transparent, Font = NudGop.Font, Left = NudGop.Right + 4, Top = NudGop.Top + 2 };
@@ -310,13 +329,8 @@ namespace DH1RK
             _btnAv1 = AddProfileButton(flowEncoder, "AV1", (s, e) => SelectEncoder("AV1"));
             _btnLoc = AddProfileButton(flowEncoder, "LOC", BtnLoc_Click);
             AddHardwareChoice(grpEncoder, flowEncoder.Bottom + 4);
-            // LOC steht ueber der gruenen Info (gleiche linke Kante), daneben das Ziel des TS
-            flowEncoder.Controls.Remove(_btnLoc);
-            grpEncoder.Controls.Add(_btnLoc);
-            _btnLoc.Left = _lblEncoderInfo.Left;
-            _btnLoc.Top = flowEncoder.Top + _btnHevc.Top;
-            _lblLocInfo = new Label { Left = _btnLoc.Right + 8, Top = _btnLoc.Top, Height = _btnLoc.Height, Width = Math.Max(40, grpEncoder.ClientSize.Width - _btnLoc.Right - 8 - 10), AutoEllipsis = true, ForeColor = Color.White, TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false };
-            grpEncoder.Controls.Add(_lblLocInfo);
+            // Ziel des TS: nicht mehr angezeigt (#32, Tooltip an "LOC"); die Kompaktansicht liest den Text hier
+            _lblLocInfo = new Label { Visible = false };
             UpdateLocInfo();
             grpEncoder.Height = grpPlayer.Height = Math.Max(grpPlayer.Height, _lblEncoderInfo.Bottom + 8);
 
@@ -516,7 +530,7 @@ namespace DH1RK
             // (auf diesem Rechner installiert: ds-digi/-b/-i/-t.ttf unter der Familie "DS-Digital").
             // Faellt WinForms-intern lautlos auf eine Systemschrift zurueck, falls "DS-Digital" auf
             // einem anderen Rechner nicht installiert ist.
-            var digitalFont = new Font("LCD Solid", 12, FontStyle.Bold);
+            var digitalFont = new Font("LCD Solid", 9f, FontStyle.Bold);
             int infoTop = 28;
             int infoWidth = (grpSpectrum.ClientSize.Width - 20 - 16) / 3;
             lblChannelInfo = new Label { Text = "Channel: -", Left = 10, Top = infoTop, Width = infoWidth, Height = 30, ForeColor = ThemeAccent, Font = digitalFont, TextAlign = ContentAlignment.MiddleLeft, BorderStyle = BorderStyle.FixedSingle, BackColor = Color.Black };

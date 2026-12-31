@@ -16,7 +16,7 @@ namespace DH1RK
         private bool _keepUiValues;   // "Apply + Start TX": der Profilklick uebernimmt die Maske statt der Profildatei
 
         private const int ProfileColumns = 4, ProfileRows = 7;
-        private const int ProfileGroupWidth = 440;   // Gruppe "Profile" links, "Transmit" rechts daneben
+        private const int ProfileGroupWidth = 350;   // Gruppe "Profile" links, "Transmit" rechts daneben
         private ButtonGrid _profileGrid;
         private Button _btnProfileReorga;
         private bool _programmaticClick;

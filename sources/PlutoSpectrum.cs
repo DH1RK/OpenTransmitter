@@ -691,12 +691,12 @@ namespace DH1RK
                 using (var rowFont = new Font("Segoe UI Semibold", 8, FontStyle.Bold))
                 using (var rowFmt = new StringFormat { Alignment = StringAlignment.Near, LineAlignment = StringAlignment.Center, Trimming = StringTrimming.EllipsisCharacter, FormatFlags = StringFormatFlags.NoWrap })
                 {
-                    float numX = RowNames.Max(n => g.MeasureString(n + ":", rowFont, int.MaxValue, StringFormat.GenericTypographic).Width) + 6;
+                    float numX = RowNames.Max(n => g.MeasureString(n + ":", rowFont, int.MaxValue, StringFormat.GenericTypographic).Width) + 3;
                     for (int row = 0; row < RowTiers.Length; row++)
                     {
                         var rowCells = _cells.Where(c => c.Row == row).OrderBy(c => c.DownlinkMHz).ToList();
                         float gapRight = rowCells.Count > 0 ? FreqToX(rowCells[0].DownlinkMHz) - rowCells[0].LeftHalfWidthPx : _pic.Width;
-                        var headerRect = new RectangleF(4, specH + row * RowHeight + 2, Math.Max(0, gapRight - 8), RowHeight - 4);
+                        var headerRect = new RectangleF(2, specH + row * RowHeight + 2, Math.Max(0, gapRight - 3), RowHeight - 4);
                         if (headerRect.Width > 20)
                         {
                             // Name links, die Zahlen beginnen in allen Zeilen an derselben Stelle (Spalte nach dem breitesten Namen)

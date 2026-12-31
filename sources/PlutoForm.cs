@@ -215,6 +215,7 @@ namespace DH1RK
             FormClosing += (s, e) => SaveCompactPlacement();
             // zuletzt kompakt: wieder so starten
             Shown += (s, e) => { if (_localSettings.CompactView) BeginInvoke((Action)ShowCompact); };
+            Shown += (s, e) => NarrowScrollBars(tabControlMain);
         }
 
         // Waehlt 5s nach dem Start den zuletzt benutzten Encoder, beim ersten Start HEVC (frueher Form1.MyTimer_Tick).
@@ -480,7 +481,7 @@ namespace DH1RK
             public string Name;
             public string Alt;
             // in der Liste ohne den Zusatz, der bei allen MOTU-Kanaelen gleich ist; gespeichert und an ffmpeg geht der volle Name
-            public override string ToString() { return System.Text.RegularExpressions.Regex.Replace(Name, @"\s*\(MOTU Audio Wave[^)]*\)", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
+            public override string ToString() { return System.Text.RegularExpressions.Regex.Replace(Name, @"\s*\(MOTU Audio Wave[^)]*\)|(?<=MOTU 896mk3) Hybrid", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase); }
         }
 
         private ComboBox _cmbVideoDev, _cmbAudioDev;

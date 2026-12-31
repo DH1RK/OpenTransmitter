@@ -241,6 +241,9 @@
     <Compile Include="PlutoNotes.cs" />
     <Compile Include="PlutoProfileSettings.cs" />
     <Compile Include="PlutoSpectrum.cs" />
+    <Compile Include="ThinScrollBar.cs">
+      <SubType>Component</SubType>
+    </Compile>
     <Compile Include="TraceBar.cs">
       <SubType>Component</SubType>
     </Compile>
