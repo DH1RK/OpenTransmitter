@@ -7,47 +7,121 @@ using System.Linq;
 using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using WebSocketSharp;
+using Serilog;
 
 namespace DH1RK
 {
     /// <summary>
-    /// WebSocket-Client fuer den oeffentlichen QO-100-WB-Spektrum-Feed von BATC/AMSAT-UK - derselbe
-    /// Feed, den open_tuner (ExtraFeatures/BATCSpectrum/socket.cs) und die urspruengliche
-    /// "QO-100 WB Live Tune"-Seite nutzen. Liefert rohe FFT-Bins (UInt16 je Bin) per Binaerframe.
+    /// The reception spectrum of the QO-100 wideband transponder: 922 values of 16 bit over 10490.5 - 10499.5 MHz per picture.
+    /// It comes from the BATC / AMSAT-UK server. While that delivers nothing for 15 s, a fallback with the same protocol is used
+    /// (OpenReceiver with a WB SDR on this PC, or a bridge), until BATC delivers again (#29). A value of 0 means: the fallback
+    /// receiver does not see this part of the band.
     /// </summary>
-    internal class QoSpectrumSocket
+    internal sealed class QoSpectrumSource
     {
-        public Action<ushort[]> OnData;
-        public event EventHandler<bool> ConnectionStatusChanged;
+        private const string BatcUrl = "wss://eshail.batc.org.uk/wb/fft";
+        private const int SilentSeconds = 15;
 
-        private WebSocket _ws;
+        private sealed class Feed
+        {
+            public WebSocket Socket;
+            public string Url;
+            public DateTime Tried = DateTime.MinValue;
+            public DateTime Data = DateTime.MinValue;
 
-        public bool Connected { get; private set; }
+            public bool Delivers => (DateTime.UtcNow - Data).TotalSeconds < SilentSeconds;
+        }
+
+        private readonly Feed _batc = new Feed(), _fallback = new Feed();
+        private readonly Func<string> _fallbackUrl;
+        private readonly System.Windows.Forms.Timer _timer = new System.Windows.Forms.Timer { Interval = 1000 };
+        private DateTime _started;
+
+        /// <summary>"Auto": BATC, the fallback while BATC is silent. "BATC" or "Fallback": only that one.</summary>
+        public string Mode { get; private set; } = "Auto";
+
+        /// <summary>A picture arrived; the second value tells whether it is one of the fallback. Raised on a worker thread.</summary>
+        public Action<ushort[], bool> OnData;
+        /// <summary>Once a second on the UI thread: does anything deliver, and is it the fallback?</summary>
+        public Action<bool, bool> OnState;
+
+        public QoSpectrumSource(Func<string> fallbackUrl)
+        {
+            _fallbackUrl = fallbackUrl;
+            _timer.Tick += (s, e) => Check();
+        }
 
         public void Start()
         {
-            if (Connected) return;
-            _ws = new WebSocket("wss://eshail.batc.org.uk/wb/fft", "fft_m0dtslivetune");
-            _ws.OnMessage += (s, e) => NewData(e.RawData);
-            _ws.OnOpen += (s, e) => { Connected = true; ConnectionStatusChanged?.Invoke(this, true); };
-            _ws.OnClose += (s, e) => { Connected = false; ConnectionStatusChanged?.Invoke(this, false); };
-            _ws.OnError += (s, e) => Console.WriteLine("QoSpectrumSocket Fehler: {0}", e.Message);
-            System.Threading.Tasks.Task.Run(() => _ws.Connect());
+            _started = DateTime.UtcNow;
+            _timer.Start();
+            Check();
+        }
+
+        public void SetMode(string mode)
+        {
+            Mode = mode == "BATC" || mode == "Fallback" ? mode : "Auto";
+            Close(_batc);
+            Close(_fallback);
+            _batc.Tried = _fallback.Tried = DateTime.MinValue;
+            _started = DateTime.UtcNow;
+            if (_timer.Enabled) Check();
         }
 
         public void Stop()
         {
-            if (!Connected) return;
-            try { _ws?.Close(); } catch { /* Verbindung ohnehin schon weg */ }
-            Connected = false;
+            _timer.Stop();
+            Close(_batc);
+            Close(_fallback);
         }
 
-        private void NewData(byte[] data)
+        private void Check()
         {
+            if (Mode != "Fallback") Ensure(_batc, BatcUrl);
+            string url = (_fallbackUrl() ?? "").Trim();
+            bool batcSilent = !_batc.Delivers && (DateTime.UtcNow - _started).TotalSeconds >= SilentSeconds;
+            if ((Mode == "Fallback" || Mode == "Auto" && batcSilent) && url.Length > 0) Ensure(_fallback, url);
+            else Close(_fallback);
+            OnState?.Invoke(_batc.Delivers || _fallback.Delivers, !_batc.Delivers && _fallback.Delivers);
+        }
+
+        /// <summary>Connects, and connects again when nothing has come for 15 s.</summary>
+        private void Ensure(Feed feed, string url)
+        {
+            var now = DateTime.UtcNow;
+            if (feed.Socket != null && feed.Url == url
+                && (now - feed.Tried).TotalSeconds < SilentSeconds || feed.Socket != null && feed.Url == url && feed.Delivers) return;
+            Close(feed);
+            feed.Tried = now;
+            feed.Url = url;
+            WebSocket socket;
+            try { socket = new WebSocket(url, "fft_m0dtslivetune"); }
+            catch (ArgumentException ex) { Log.Debug("Spectrum: {Url}: {Error}", url, ex.Message); return; }
+            socket.OnMessage += (s, e) => NewData(feed, socket, e.RawData);
+            socket.OnError += (s, e) => Log.Debug("Spectrum: {Url}: {Error}", url, e.Message);
+            feed.Socket = socket;
+            System.Threading.Tasks.Task.Run(() => socket.Connect());
+        }
+
+        private static void Close(Feed feed)
+        {
+            var socket = feed.Socket;
+            if (socket == null) return;
+            feed.Socket = null;
+            feed.Data = DateTime.MinValue;
+            System.Threading.Tasks.Task.Run(() => { try { socket.Close(); } catch { /* already gone */ } });
+        }
+
+        private void NewData(Feed feed, WebSocket socket, byte[] data)
+        {
+            if (feed.Socket != socket || data == null || data.Length < 8) return;
+            feed.Data = DateTime.UtcNow;
+            bool fallback = feed == _fallback;
+            if (fallback && _batc.Delivers) return;
             var fft = new ushort[data.Length / 2];
             for (int i = 0; i < fft.Length; i++)
                 fft[i] = BitConverter.ToUInt16(data, i * 2);
-            OnData?.Invoke(fft);
+            OnData?.Invoke(fft, fallback);
         }
     }
 
@@ -179,7 +253,8 @@ namespace DH1RK
         private readonly PictureBox _pic;
         private readonly Control _frame;
         private readonly List<SpectrumCell> _cells;
-        private readonly QoSpectrumSocket _socket = new QoSpectrumSocket();
+        private readonly QoSpectrumSource _source;
+        private bool _fallback;        // the picture comes from the fallback, not from BATC
         private ushort[] _fft;
         private DateTime _fftAt;
         private const int NarrowRow = 1;           // the row 500/333/250 KS
@@ -285,8 +360,9 @@ namespace DH1RK
 
         public event Action<PlutoChannelSelection> ChannelSelected;
 
-        public PlutoSpectrumWidget(PictureBox pic, Control frame, string channelListPath)
+        public PlutoSpectrumWidget(PictureBox pic, Control frame, string channelListPath, Func<string> fallbackUrl)
         {
+            _source = new QoSpectrumSource(fallbackUrl);
             _pic = pic;
             _frame = frame;
             _cells = BuildCells(PlutoChannelList.Load(channelListPath));
@@ -298,20 +374,26 @@ namespace DH1RK
 
             // CheckForIllegalCrossThreadCalls ist app-weit deaktiviert (PlutoForm-Konstruktor) - direkte
             // Zuweisung aus dem WebSocket-Hintergrundthread ist hier bewusst wie im Rest der App gehalten.
-            _socket.OnData = data => { _fft = data; _fftAt = DateTime.UtcNow; Render(); };
-            // Statt einer Textzeile ("QO-100 WB Spektrum: verbunden") faerbt sich der 1px-Rahmen um das
-            // Spektrum gruen/rot - testweise, siehe PlutoForm.cs (pnlSpectrumFrame).
-            _socket.ConnectionStatusChanged += (s, connected) =>
-            {
-                _frame.BackColor = connected ? Color.LimeGreen : Color.Red;
-            };
-            _socket.Start();
+            _source.OnData = (data, fallback) => { _fft = data; _fallback = fallback; _fftAt = DateTime.UtcNow; Render(); };
+            // the 1px frame around the spectrum shows the connection: green BATC, orange fallback, red nothing
+            _source.OnState = (delivers, fallback) => _frame.BackColor = !delivers ? Color.Red : fallback ? Color.Orange : Color.LimeGreen;
+            _source.Start();
         }
 
-        public void Stop() => _socket.Stop();
+        public void Stop() => _source.Stop();
 
         // ---- fuer die Kompaktansicht (PlutoCompact.cs) ----
         public ushort[] Fft => _fft;
+        public bool Fallback => _fallback;
+
+        /// <summary>"Auto", "BATC" or "Fallback". The old picture goes at once: it says nothing about the new source.</summary>
+        public void SetSource(string mode)
+        {
+            _source.SetMode(mode);
+            _fft = null;
+            _fallback = false;
+            Render();
+        }
         public double StartMHz => StartFreqMHz;
         public double SpanMHzTotal => SpanMHz;
 
@@ -367,7 +449,11 @@ namespace DH1RK
             int first = Math.Max(0, (int)Math.Round((fromMHz - StartFreqMHz) / SpanMHz * (n - 1)));
             int last = Math.Min(n - 1, (int)Math.Round((toMHz - StartFreqMHz) / SpanMHz * (n - 1)));
             double sum = 0;
-            for (int i = first; i <= last; i++) sum += _fft[i];
+            for (int i = first; i <= last; i++)
+            {
+                if (_fft[i] == 0) return 0;     // not received: no level
+                sum += _fft[i];
+            }
             return last >= first ? sum / (last - first + 1) : 0;
         }
 
@@ -546,6 +632,9 @@ namespace DH1RK
                         g.DrawLines(pen, pts);
                 }
 
+                DrawUnseen(g, specH);
+                DrawSourceName(g);
+
                 using (var limit = new Pen(Color.FromArgb(200, 255, 255, 255)) { DashPattern = LimitDash })
                     g.DrawLine(limit, FreqToX(No500KsAboveMHz), 0, FreqToX(No500KsAboveMHz), specH);
 
@@ -569,7 +658,7 @@ namespace DH1RK
                         float rowTop = specH + cell.Row * RowHeight;
                         var rect = new RectangleF(cx - cell.LeftHalfWidthPx, rowTop + 2, cell.LeftHalfWidthPx + cell.RightHalfWidthPx, RowHeight - 4);
                         bool occupied = IsOccupied(cell);
-                        using (var b = new SolidBrush(occupied ? Color.FromArgb(200, Color.Red) : Color.FromArgb(104, 138, 160)))   // frei: SpectrumFill auf SpectrumBottom gemischt (wie die Flaeche im Spektrum erscheint, = InstrumentLook.BackgroundBottom)
+                        using (var b = new SolidBrush(occupied ? Color.FromArgb(200, Color.Red) : !Seen(cell) ? Color.FromArgb(70, 70, 70) : Color.FromArgb(104, 138, 160)))   // frei: SpectrumFill auf SpectrumBottom gemischt (wie die Flaeche im Spektrum erscheint, = InstrumentLook.BackgroundBottom)
                             g.FillRectangle(b, rect);
                         using (var p = new Pen(Color.White))
                             g.DrawRectangle(p, rect.X, rect.Y, rect.Width, rect.Height);
@@ -666,6 +755,7 @@ namespace DH1RK
             double peak = 0;
             for (int i = lo; i <= hi; i++) peak = Math.Max(peak, _fft[i]);
             if (peak <= _fft.Max() * PeakThresholdFraction) return false;
+            if (_fallback && peak <= SignalThresholdUnits) return false;     // without the beacon in view the maximum may be noise
 
             // Echtes lokales Maximum verlangen, nicht nur "ueber der Schwelle": live gemessen (siehe
             // Session-Log) sitzen 125KS-Zellen auf der ansteigenden Flanke eines staerkeren NACHBAR-
@@ -697,6 +787,63 @@ namespace DH1RK
         /// "echtes Plateau neben einem anderen Plateau" (Differenz &lt;1%) von "reine Flanke vor einem
         /// viel staerkeren Nachbarn" (Differenz bis zu Faktor ~1.8).</summary>
         private const double LocalMaxToleranceFactor = 1.10;
+
+        /// <summary>False if the fallback receiver does not see the whole window of this cell: nothing is known then.</summary>
+        private bool Seen(SpectrumCell cell)
+        {
+            if (_fft == null || !_fallback) return true;
+            var finest = _cells.FirstOrDefault(c => c.Row == RowTiers.Length - 1 && Math.Abs(c.DownlinkMHz - cell.DownlinkMHz) < 0.01) ?? cell;
+            double half = FinestTierSymbolRateKs / 2000.0;
+            int n = _fft.Length;
+            int lo = Math.Max(0, (int)((finest.DownlinkMHz - half - StartFreqMHz) / SpanMHz * n));
+            int hi = Math.Min(n - 1, (int)((finest.DownlinkMHz + half - StartFreqMHz) / SpanMHz * n));
+            for (int i = lo; i <= hi; i++)
+                if (_fft[i] == 0) return false;
+            return true;
+        }
+
+        /// <summary>True if a transmission on this frequency would reach into a part which is not received.</summary>
+        public bool NotReceived(double downlinkMHz, double symbolRateKs)
+        {
+            if (_fft == null || !_fallback) return false;
+            double half = symbolRateKs / 2000.0;
+            int n = _fft.Length;
+            int lo = Math.Max(0, (int)((downlinkMHz - half - StartFreqMHz) / SpanMHz * n));
+            int hi = Math.Min(n - 1, (int)((downlinkMHz + half - StartFreqMHz) / SpanMHz * n));
+            for (int i = lo; i <= hi; i++)
+                if (_fft[i] == 0) return true;
+            return false;
+        }
+
+        private void DrawUnseen(Graphics g, int specH)
+        {
+            if (_fft == null || !_fallback) return;
+            int n = _fft.Length;
+            using (var shade = new SolidBrush(Color.FromArgb(150, 40, 40, 40)))
+            using (var font = new Font("Segoe UI Semibold", 8))
+                for (int i = 0; i < n; i++)
+                {
+                    if (_fft[i] != 0) continue;
+                    int from = i;
+                    while (i + 1 < n && _fft[i + 1] == 0) i++;
+                    float x = (float)from / n * _pic.Width, w = (float)(i + 1 - from) / n * _pic.Width;
+                    g.FillRectangle(shade, x, 0, w, specH);
+                    const string text = "not received";
+                    var size = g.MeasureString(text, font);
+                    if (w > size.Width) g.DrawString(text, font, Brushes.Gray, x + (w - size.Width) / 2, specH / 2f);
+                }
+        }
+
+        private void DrawSourceName(Graphics g)
+        {
+            if (_fft == null) return;
+            string text = _fallback ? "Fallback receiver" : "BATC / AMSAT-UK";
+            using (var font = new Font("Segoe UI Semibold", 8))
+            {
+                var size = g.MeasureString(text, font);
+                g.DrawString(text, font, _fallback ? Brushes.Orange : Brushes.LightGray, _pic.Width - size.Width - 4, 14);
+            }
+        }
 
         private void Select(PlutoChannelSelection selection)
         {

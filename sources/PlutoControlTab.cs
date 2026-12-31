@@ -326,6 +326,13 @@ namespace DH1RK
             txtTspPath.Leave += (s, e) => SetTspPath(txtTspPath.Text);
             grpPorts.Controls.Add(txtTspPath);
             ShrinkButton(AddSettingsActionButton("...", tspRight - ButtonMinWidth, txtTspPort.Top - 2, ButtonMinWidth, (s, e) => BrowseTsp(), grpPorts));
+            txtSpectrumFallback = AddTextRow(grpPorts, "Spectrum fallback");
+            _netTip.SetToolTip(txtSpectrumFallback, "Spectrum used while the BATC server delivers nothing, empty: none.\nOpenReceiver with a WB SDR on this PC: ws://127.0.0.1:8096/wb/fft");
+            txtSpectrumFallback.Leave += (s, e) =>
+            {
+                _localSettings.SpectrumFallbackUrl = txtSpectrumFallback.Text.Trim();
+                _localSettingsManager.SaveSettings(_localSettings);
+            };
             FinishGroup(grpPorts);
             _labelWidthOverride = 0;
             WatchReadOnly(panelControl);

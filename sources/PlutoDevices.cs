@@ -44,6 +44,7 @@ namespace DH1RK
             txtTspPort.Text = _localSettings.TspPort.ToString();
             txtVMixPort.Text = _localSettings.VMixPort.ToString();
             txtTspPath.Text = _localSettings.TspPath ?? TspExe ?? "";
+            txtSpectrumFallback.Text = _localSettings.SpectrumFallbackUrl ?? "";
         }
 
         /// <summary>Leer = selbst suchen.</summary>

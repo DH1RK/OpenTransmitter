@@ -470,6 +470,8 @@ namespace DH1RK
                 var channels = widget.Channels(sr);
                 if (!_main._pttOn)
                     foreach (var c in channels) c.Occupied = widget.OccupiedBy(c.DownlinkMHz, sr) != null;
+                foreach (var c in channels) c.Unknown = widget.NotReceived(c.DownlinkMHz, sr);
+                _spectrum.Fallback = widget.Fallback;
                 _spectrum.Show(widget.Fft, widget.StartMHz, widget.SpanMHzTotal, channels, sr, marker, _main._pttOn,
                     _main._pttOn && _main._markerDownlinkMHz is double mhz ? widget.Dbb(mhz, sr) : null);
             }

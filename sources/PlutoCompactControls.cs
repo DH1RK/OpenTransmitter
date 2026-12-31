@@ -282,6 +282,7 @@ namespace DH1RK
         public double DownlinkMHz, UplinkMHz;
         public string Name;
         public bool Occupied;
+        public bool Unknown;     // not received by the fallback (#29)
     }
 
     /// <summary>Kleines Empfangsspektrum: darunter je Kanal ein Strich, der Name des gewaehlten Kanals oben rechts.</summary>
@@ -302,6 +303,8 @@ namespace DH1RK
             SetStyle(ControlStyles.Selectable, true);
             TabStop = true;
         }
+
+        public bool Fallback;
 
         public void Show(ushort[] fft, double startMHz, double spanMHz, List<SpectrumChannel> channels, double symbolRateKs, double? markerMHz, bool onAir, double? dbb)
         {
@@ -406,13 +409,13 @@ namespace DH1RK
             foreach (var c in _channels)
             {
                 bool big = c == selected || c == _hover;
-                Color color = c == _hover ? Color.FromArgb(255, 191, 62) : c == selected ? marker : c.Occupied ? Color.FromArgb(220, 50, 50) : Color.FromArgb(120, 120, 120);
+                Color color = c == _hover ? Color.FromArgb(255, 191, 62) : c == selected ? marker : c.Occupied ? Color.FromArgb(220, 50, 50) : c.Unknown ? Color.FromArgb(70, 70, 70) : Color.FromArgb(120, 120, 120);
                 using (var tick = new SolidBrush(color))
                     g.FillRectangle(tick, X(c.DownlinkMHz) - width / 2, bottom + (big ? 2 : 4) * z, width, (big ? 8 : 4) * z);
             }
 
             var row = new Rectangle((int)(6 * z), 0, Width - (int)(12 * z), top);
-            const string title = "QO-100 WB";
+            string title = Fallback ? "QO-100 WB (fallback)" : "QO-100 WB";
             Text_(g, title, Font, Color.White, row, TextFormatFlags.Left | TextFormatFlags.VerticalCenter);
             if (_hover != null && _hover != selected)
             {

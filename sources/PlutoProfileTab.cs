@@ -563,7 +563,8 @@ namespace DH1RK
             };
 
             string channelListPath = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(Application.ExecutablePath), "pluto_channels.txt");
-            _spectrumWidget = new PlutoSpectrumWidget(picSpectrum, pnlSpectrumFrame, channelListPath);
+            _spectrumWidget = new PlutoSpectrumWidget(picSpectrum, pnlSpectrumFrame, channelListPath, () => _localSettings.SpectrumFallbackUrl);
+            AddSpectrumSourceButton(panelProfile, grpSpectrum);
             UpdateSpectrumMarker();
             _spectrumWidget.ChannelSelected += async sel =>
             {
@@ -583,6 +584,26 @@ namespace DH1RK
 
             // Initiale ComboBox/NumericUpDown-Werte (frueher Form1.PerformStartupSetup()).
             Init_Paramaters();
+        }
+
+        /// <summary>Button on the frame of "Reception Spectrum": a click switches Auto - BATC - Fallback (#29).</summary>
+        private void AddSpectrumSourceButton(Control panel, GroupBox group)
+        {
+            var modes = new[] { "Auto", "BATC", "Fallback" };
+            var button = AddFrameButton(panel, group, "Source: Fallback");   // the longest text gives the width
+            ShrinkFrameButtons(button);
+            string mode = modes.Contains(_localSettings.SpectrumSource) ? _localSettings.SpectrumSource : "Auto";
+            button.Text = "Source: " + mode;
+            if (mode != "Auto") _spectrumWidget.SetSource(mode);
+            _netTip.SetToolTip(button, "Reception spectrum: click to switch\nAuto: BATC, the fallback while BATC delivers nothing\nBATC: only the BATC / AMSAT-UK server\nFallback: only the address under Control, \"Spectrum fallback\"");
+            button.Click += (s, e) =>
+            {
+                mode = modes[(Array.IndexOf(modes, mode) + 1) % modes.Length];
+                button.Text = "Source: " + mode;
+                _spectrumWidget.SetSource(mode);
+                _localSettings.SpectrumSource = mode;
+                _localSettingsManager.SaveSettings(_localSettings);
+            };
         }
     }
 }

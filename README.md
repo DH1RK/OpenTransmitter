@@ -59,6 +59,16 @@ Neither is included; download them before the first start.
 6. Tab **Profile**: pick codec and hardware, then a profile. Check the result with **LOC** first.
 7. Press **PTT** to transmit. PTT is locked while the chosen channel is occupied in the reception spectrum.
 
+## Reception spectrum
+
+The spectrum comes from the BATC / AMSAT-UK server. When that delivers nothing for 15 s, OpenTransmitter takes the
+fallback set under **Control**, group "Local ports", **Spectrum fallback**, and goes back as soon as BATC delivers again. The
+button **Source** on the frame of "Reception Spectrum" switches between Auto (as described), BATC only and Fallback only. The
+default fallback is OpenReceiver on the same PC with a WB SDR (`ws://127.0.0.1:8096/wb/fft`; in OpenReceiver tick *Serve the spectrum
+to programs on this PC*); the Raspberry Pi bridge of OpenReceiver works too (`ws://<rpi>:8096/wb/fft`). The frame of the
+spectrum is green with BATC, orange with the fallback and red without data. Channels which the fallback receiver does not
+see are grey: they are not checked, PTT stays possible.
+
 ## Drive level
 
 DRV is the TX gain sent to the SDR (0 dB is its maximum), not a calibrated output power. The supplied profiles
