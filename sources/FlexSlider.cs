@@ -116,7 +116,7 @@ namespace DH1RK
         public const int StandardHeight = 26;
         private const int StandardKnobDiameter = 13;
 
-        private int KnobDiameter => WideKnob ? 13 : Math.Max(10, Math.Min(StandardKnobDiameter, Height - 4));
+        private int KnobDiameter => WideKnob ? 11 : Math.Max(10, Math.Min(StandardKnobDiameter, Height - 4));
 
         private void SetValueFromMouse(int x)
         {
@@ -265,7 +265,7 @@ namespace DH1RK
             if (WideKnob)
             {
                 g.SmoothingMode = SmoothingMode.None;
-                int middle = (int)Math.Round(knob_x), length = Math.Min(26, Height);
+                int middle = (int)Math.Round(knob_x), length = Math.Min(22, Height);
                 var thumb = new Rectangle(middle - d / 2, (Height - length) / 2, d, length);
                 using (var face = new LinearGradientBrush(new Rectangle(thumb.X - 1, thumb.Y, thumb.Width + 2, thumb.Height), Color.FromArgb(79, 180, 255), WideBottomColor, LinearGradientMode.Horizontal))
                     g.FillRectangle(face, thumb);

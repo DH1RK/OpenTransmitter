@@ -399,13 +399,15 @@ namespace DH1RK
 
             // "Transmit" rechts neben den Profilen (vom Profil zur PTT-Taste ist es nah): links PTT, rechts daneben
             // untereinander die Buffer-Graphen, Fine Tune und Power.
-            var grpTx = NewGroupAt(panelProfile, "Transmit", 10 + ProfileGroupWidth + 12, grpEncoder.Bottom + 12, totalWidth - ProfileGroupWidth - 12);
-            const int txLeft = 180;   // links davon DRV und PTT
+            // "Player" braucht weniger Hoehe als "Encoder": die 20 px bekommt "Transmit" (#32)
+            grpPlayer.Height = grpEncoder.Height - 20;
+            var grpTx = NewGroupAt(panelProfile, "Transmit", 10 + ProfileGroupWidth + 12, grpPlayer.Bottom + 12, totalWidth - ProfileGroupWidth - 12);
+            const int txLeft = 76;   // links davon DRV
             int txW = grpTx.ClientSize.Width - txLeft - 8;
             BuildTransmitControls(grpTx, txW);
 
             // tbPower haelt den DRV-Wert (Zehntel-dB); bedient wird der Regler wie in der Kompaktansicht (BuildDrvFader).
-            lblPowerValue = new Label { ForeColor = ThemeAccent, Font = new Font(Font.FontFamily, 15f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter };
+            lblPowerValue = new Label { ForeColor = ThemeAccent, Font = new Font(Font.FontFamily, 10f, FontStyle.Bold), TextAlign = ContentAlignment.MiddleCenter };
             grpTx.Controls.Add(lblPowerValue);
 
             // PreciseTrackBar statt TrackBar: die native Mausrad->SmallChange-Umrechnung war ungenau
@@ -459,16 +461,16 @@ namespace DH1RK
 
             // Fine Tune [kHz] - direkt unter Power, gleiches Live-Prinzip (MQTT statt vollem Modulator-
             // Save): Bereich +-150kHz laut Pluto.md ("finefreqtune (Feinabstimmung +-150 kHz)").
-            int fineTop = 156;   // unter den Graphen
+            int fineTop = 146;   // unter den Graphen, ueber der PTT-Taste
             lblFineFreqTuneValue = new Label { Left = txLeft + txW - 70, Top = fineTop, Width = 70, Height = 18, ForeColor = ThemeAccent, Font = new Font(Font, FontStyle.Bold), TextAlign = ContentAlignment.MiddleRight, Anchor = AnchorStyles.Top | AnchorStyles.Left };
             grpTx.Controls.Add(lblFineFreqTuneValue);
             var lblFineFreqTuneCaption = new Label { Text = "Fine Tune [kHz]", Left = txLeft, Top = fineTop, Width = lblFineFreqTuneValue.Left - txLeft - 8, Height = 18, ForeColor = ThemeText, Font = new Font(Font, FontStyle.Bold), Anchor = AnchorStyles.Top | AnchorStyles.Left };
             grpTx.Controls.Add(lblFineFreqTuneCaption);
 
-            int fineSliderTop = lblFineFreqTuneCaption.Bottom + 4;
+            int fineSliderTop = lblFineFreqTuneCaption.Bottom + 2;
             // PreciseTrackBar statt TrackBar: die native Mausrad->SmallChange-Umrechnung war ungenau
             // (SmallChange=5 ergab live 6kHz/Tick statt 5) - siehe PreciseTrackBar-Dokumentation.
-            tbFineFreqTune = new PreciseTrackBar { WideKnob = true, WheelStep = 5, Left = txLeft, Top = fineSliderTop, Width = txW, Height = 32, Minimum = -50, Maximum = 50, LargeChange = 10, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left };
+            tbFineFreqTune = new PreciseTrackBar { WideKnob = true, WheelStep = 5, Left = txLeft + (txW - txW * 85 / 100) / 2, Top = fineSliderTop, Width = txW * 85 / 100, Height = 26, Minimum = -50, Maximum = 50, LargeChange = 10, TickStyle = TickStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left };
             grpTx.Controls.Add(tbFineFreqTune);
             tbFineFreqTune.Value = 0;
             tbFineFreqTune.ValueChanged += (s, e) => lblFineFreqTuneValue.Text = tbFineFreqTune.Value + " kHz";
@@ -497,7 +499,7 @@ namespace DH1RK
 
             FinishGroup(grpTx);
 
-            var grpProfiles = NewGroupAt(panelProfile, "Profile", 10, grpTx.Top, ProfileGroupWidth);
+            var grpProfiles = NewGroupAt(panelProfile, "Profile", 10, grpEncoder.Bottom + 12, ProfileGroupWidth);
 
             // REM | Store Profile | Stop | Restart auf dem oberen Rahmen von "Profile", rechtsbuendig.
             btnRestartProfile = AddSettingsActionButton("Restart", grpProfiles.Right - ButtonMinWidth - 10, grpProfiles.Top - 7, ButtonMinWidth, BtnRestartProfile_Click);
@@ -526,7 +528,9 @@ namespace DH1RK
             BuildProfileButtons(ProfileButtonEncoder);   // Buttons des Encoders, Plaetze und Breite inklusive
 
             // Rahmen-Abstand unten knapper (12 statt 20px) - Buttons selbst unveraendert.
-            grpProfiles.Height = grpTx.Height = Math.Max(flow.Bottom + 12, grpTx.Height) - 5;   // 5 weniger, dafuer das Spektrum hoeher (#32)
+            grpProfiles.Height = Math.Max(flow.Bottom + 12, grpTx.Height - 20) - 5;   // 5 weniger, dafuer das Spektrum hoeher (#32)
+            grpTx.Height = grpProfiles.Bottom - grpTx.Top;
+            _pttBig.Height = grpTx.Height - 5 - _pttBig.Top;   // bis 5 px ueber die untere Linie der Gruppe
             top = grpProfiles.Bottom + 12;
 
             // "Reception Spectrum": Live-QO-100-WB-Spektrum (BATC/AMSAT-UK-Feed) + Kanal-Leiste (echte
@@ -539,7 +543,7 @@ namespace DH1RK
             // (auf diesem Rechner installiert: ds-digi/-b/-i/-t.ttf unter der Familie "DS-Digital").
             // Faellt WinForms-intern lautlos auf eine Systemschrift zurueck, falls "DS-Digital" auf
             // einem anderen Rechner nicht installiert ist.
-            var digitalFont = new Font("LCD Solid", 9f, FontStyle.Bold);
+            var digitalFont = new Font("Segoe UI Semibold", 12f);   // wie die PTT-Taste
             int infoTop = 28;
             int infoWidth = (grpSpectrum.ClientSize.Width - 20 - 16) / 3;
             lblChannelInfo = new Label { Text = "Channel: -", Left = 10, Top = infoTop, Width = infoWidth, Height = 30, ForeColor = ThemeAccent, Font = digitalFont, TextAlign = ContentAlignment.MiddleLeft, BorderStyle = BorderStyle.FixedSingle, BackColor = Color.Black };
