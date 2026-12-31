@@ -278,11 +278,11 @@ namespace DH1RK
             btnDefaultProfile.MouseUp += (s, ev) => _defLongPressTimer.Stop();
             btnDefaultProfile.MouseLeave += (s, ev) => _defLongPressTimer.Stop();
             _defLongPressTimer.Tick += (s, ev) => { _defLongPressTimer.Stop(); _defLongPressFired = true; DefaultUpdateFromCurrent(); };
-            new ToolTip().SetToolTip(btnDefaultProfile, "Click: reset the profile to its default\nHold 3 s: save the current values as new default");
+            _slowTip.SetToolTip(btnDefaultProfile, "Click: reset the profile to its default\nHold 3 s: save the current values as new default");
             btnSaveProfile = AddSettingsActionButton("Store Profile", btnDefaultProfile.Left - ButtonMinWidth - 6, btnDefaultProfile.Top, ButtonMinWidth, BtnSaveProfile_Click, panelSettings);
             var btnCompare = AddSettingsActionButton("Compare", btnSaveProfile.Left - 116 - ButtonMinWidth - 6,   // links vom Status-Feld (PlutoNotes)
                  btnSaveProfile.Top, ButtonMinWidth, BtnCompareProfiles_Click, panelSettings);
-            new ToolTip().SetToolTip(btnCompare, "Compare two profiles, their defaults or the values on screen");
+            _slowTip.SetToolTip(btnCompare, "Compare two profiles, their defaults or the values on screen");
 
             // Werte je Encoder: Pixelformat und Latenz.
             var grpOptions = NewGroupAt(panelSettings, "Encoder options", 10, grpSettings.Bottom + 12, totalWidth);
@@ -530,7 +530,7 @@ namespace DH1RK
             // Rahmen-Abstand unten knapper (12 statt 20px) - Buttons selbst unveraendert.
             grpProfiles.Height = Math.Max(flow.Bottom + 12, grpTx.Height - 20) - 5;   // 5 weniger, dafuer das Spektrum hoeher (#32)
             grpTx.Height = grpProfiles.Bottom - grpTx.Top;
-            _pttBig.Height = grpTx.Height - 5 - _pttBig.Top;   // bis 5 px ueber die untere Linie der Gruppe
+            _pttBig.Height = grpTx.Height - 8 - _pttBig.Top;   // 5 px Abstand zum 3 px breiten roten Rahmen (rechts ebenso)
             top = grpProfiles.Bottom + 12;
 
             // "Reception Spectrum": Live-QO-100-WB-Spektrum (BATC/AMSAT-UK-Feed) + Kanal-Leiste (echte
@@ -570,6 +570,9 @@ namespace DH1RK
             _slowTip.SetToolTip(btnRestartProfile, "Restart the encoder with the values of tab \"Settings\",\nalso unsaved ones; the profile is not loaded again.");
             // "Settings": Status-Feld und "Compare" ruecken mit
             ShrinkFrameButtons(btnApplyStart, btnDefaultProfile, btnSaveProfile);
+            _slowTip.SetToolTip(btnApplyStart, "Start the selected profile with the values shown here (restart it if it is running)\nand go to tab \"Profile\". Unsaved values are used, but not stored.");
+            _slowTip.SetToolTip(btnSaveProfile, "Save the values shown here in the selected profile.");
+            InitSettingsHints();
             _cmbStatus.Left = btnSaveProfile.Left - 4 - _cmbStatus.Width;
             _cmbStatus.Top = btnSaveProfile.Top + (btnSaveProfile.Height - _cmbStatus.Height) / 2;
             ShrinkFrameButtons(btnCompare);
@@ -613,6 +616,39 @@ namespace DH1RK
 
             // Initiale ComboBox/NumericUpDown-Werte (frueher Form1.PerformStartupSetup()).
             Init_Paramaters();
+        }
+
+        /// <summary>Erklaerung an den Beschriftungen des Tabs "Settings" (nicht ueber den Feldern: dort steht der Parametername), nach 2 s.</summary>
+        private void InitSettingsHints()
+        {
+            var hints = new System.Collections.Generic.Dictionary<string, string>
+            {
+                { "Stream Mode", "What is sent to the modulator; \"DVB-S2/TS\" (transport stream) is the normal case." },
+                { "DATV Mode", "Modulation and code rate (FEC). A higher FEC (5/6) carries more data,\na lower one (1/2) is more robust. \"var.\" shows further modes." },
+                { "DATV SR [KS]", "Symbol rate in kS/s: the bandwidth on the satellite and how much data fits." },
+                { "Audio SR [Hz]", "Sample rate of the audio. \"Stereo\": two channels instead of one." },
+                { "Audio BR [kbit/s]", "Bit rate of the audio; what audio takes is missing for the video. The codec is chosen to the right." },
+                { "Video Size [Px]", "Size of the picture sent. A smaller picture needs less bit rate." },
+                { "Rolloff", "Roll-off of the transmit filter: 0.15 takes less bandwidth than 0.20." },
+                { "Video Rate Used", "Video bit rate in kbit/s: what the channel allows, behind it what is needed." },
+                { "TS Rate Used", "Bit rate of the transport stream: what the channel carries, behind it what is needed\nand the share of null packets." },
+                { "Short frame", "Short DVB-S2 frames instead of normal ones: less delay, slightly less data." },
+                { "Pilots", "DVB-S2 pilot symbols: help the receiver with a weak signal, cost a little data." },
+                { "Clipping", "Red: the device reports that the transmit signal clips (level too high)." },
+                { "Underflow", "Red: the device reports that the modulator ran out of data." },
+                { "DRV [dBm]", "Drive level (tx/gain of the device), 0 dB is its maximum." },
+                { "GOP", "Frames from one key frame to the next, the time is shown behind the field.\nLonger saves bit rate, shorter lets a receiver start sooner." },
+                { "VideoUsage [%]", "Share of the possible video bit rate given to the encoder.\nAbove 100 % makes sense only for encoders that stay below their target (VVC)." },
+                { "FPS", "Frames per second." },
+                { "PCR period [ms]", "How often the clock reference (PCR) is sent in the transport stream." },
+                { "PAT period [ms]", "How often the program tables (PAT, PMT) are sent; a receiver needs them to start." },
+                { "Audio Delay [ms]", "Delays the audio against the picture (lip sync)." },
+                { "Quantification", "Quantizer value; only used if the command template (tab \"Command\") contains it." },
+                { "Pixel format", "Colour sampling and bit depth of the encoder (HEVC)." },
+            };
+            _slowTip.SetToolTip(_dmaBar, "DMA: data transfer to the transmitter inside the device.");
+            foreach (var label in new[] { CmbStreamMode.Parent, _cmbPixFmt.Parent }.SelectMany(g => g.Controls.OfType<Label>()))
+                if (hints.TryGetValue(label.Text, out string hint)) _slowTip.SetToolTip(label, hint);
         }
     }
 }

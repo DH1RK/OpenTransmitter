@@ -130,7 +130,7 @@ namespace DH1RK
                 return trace;
             }
             traceTzQueue = Graph("Buffer queue", " fr", 20, () => _tzQueueLedColor);
-            traceTzInput = Graph("Input bitrate", " kbit/s", 82, () => _tzInputLedColor);
+            traceTzInput = Graph("Input data", " kbit/s", 82, () => _tzInputLedColor);
         }
 
         private readonly CompactPttButton _pttBig = new CompactPttButton();

@@ -71,8 +71,8 @@ namespace DH1RK
             bool have = _eitInPath && _eitRelay.TryGetRates(out total, out data);
             int errors = TezukaMqtt.CcErrorsLastMinute;
             string suffix = "";
-            if (have && cap > 0) suffix += ", data " + (data / cap * 100).ToString("0", CultureInfo.InvariantCulture) + " %";
-            if (errors > 0) suffix += ", TS errors " + errors;
+            if (have && cap > 0) suffix += " " + (data / cap * 100).ToString("0", CultureInfo.InvariantCulture) + " %";
+            if (errors > 0) suffix += ", err " + errors;
             traceTzInput.Suffix = suffix;
             traceTzInput.SetValue(have, total / 1000.0);
             if (!have) _tzInputLedColor = ThemeFrame;
