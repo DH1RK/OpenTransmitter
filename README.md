@@ -85,7 +85,7 @@ to store the value in the profile. *On Top* keeps the window in front, *Full vie
 
 With *EIT on*, the buttons on the *EIT* tab send raise hand, like, heart, applause, laugh or surprised along with the
 picture, and *Clear* tells the receivers to delete the texts of your station.
-[OpenReceiver](https://github.com/DH1RK/OpenReceiver) D02.04 or newer shows them.
+[OpenReceiver](https://github.com/DH1RK/OpenReceiver) R02.00 or newer shows them.
 
 ## DJ console
 
