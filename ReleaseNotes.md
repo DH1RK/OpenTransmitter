@@ -32,6 +32,9 @@ Since R01.02:
 
 - **The last encoder is selected again at the next start** (#22)
 
+- **Reception spectrum in the colours of OpenReceiver** (#35)
+  Blue gradient background and a light grey curve, in the full and the compact view.
+
 - **Supplied profiles updated**
   Audio delay, drive level and status values; some profiles are new. An existing installation keeps its own profiles and does not get the new ones added.
 

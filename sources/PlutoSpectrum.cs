@@ -615,10 +615,10 @@ namespace DH1RK
                 int specH = _pic.Height - StripHeight;
                 g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
 
-                // Farben wie das Spektrum der Kompaktansicht (CompactSpectrum): dunkler Grund, Flaeche mit blauem Verlauf
-                using (var bg = new SolidBrush(Color.FromArgb(20, 20, 20)))
+                // Farben wie das Spektrum von OpenReceiver: blauer Verlauf als Grund, Flaeche unter der Kurve hellgrau durchscheinend
+                using (var bg = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, _pic.Width, Math.Max(1, specH)), SpectrumColors.Top, SpectrumColors.Bottom, 90f))
                     g.FillRectangle(bg, 0, 0, _pic.Width, specH);
-                using (var gridPen = new Pen(Color.FromArgb(51, 51, 51)))
+                using (var gridPen = new Pen(SpectrumColors.Grid))
                 using (var labelFont = new Font("Segoe UI Semibold", 8))
                 using (var labelFmt = new StringFormat { Alignment = StringAlignment.Center })
                 {
@@ -646,14 +646,16 @@ namespace DH1RK
                         float y = specH - amp * specH + specH / 8f;   // eine horizontale Rasterzeile (1/8) nach unten verschoben
                         pts[i - 1] = new PointF(x, y);
                     }
-                    // Flaeche unter der Kurve transluzent grau, die Kurve selbst als helle Linie
+                    // Flaeche unter der Kurve hellgrau durchscheinend, die Kurve selbst als helle Linie
                     var area = new PointF[pts.Length + 2];
                     float baseY = specH + specH / 8f;
                     area[0] = new PointF(pts[0].X, baseY);
                     Array.Copy(pts, 0, area, 1, pts.Length);
                     area[area.Length - 1] = new PointF(pts[pts.Length - 1].X, baseY);
-                    using (var fill = new System.Drawing.Drawing2D.LinearGradientBrush(new Rectangle(0, 0, _pic.Width, specH + 2), Color.FromArgb(204, 79, 180, 255), Color.FromArgb(64, 0, 73, 129), 90f))
+                    using (var fill = new SolidBrush(SpectrumColors.Fill))
                         g.FillPolygon(fill, area);
+                    using (var curve = new Pen(SpectrumColors.Curve, 1.2f))
+                        g.DrawLines(curve, pts);
                 }
 
                 DrawUnseen(g, specH);
