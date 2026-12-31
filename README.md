@@ -76,7 +76,7 @@ see are grey: they are not checked, PTT stays possible.
 ## Compact view
 
 *Compact*, at the right of the tabs, opens a small window for daily use; set everything up in the full view first. It has
-the encoder, the presets in *Narrow* (125 kS and less), *Typical* (500, 333 and 250 kS) and *Wide* (1000 kS and more), PTT,
+the encoder, the presets in *Narrow* (125 kS and less), *Normal* (500, 333 and 250 kS) and *Wide* (1000 kS and more), PTT,
 Stop, LOC, up to three players (right-click to choose) and a small reception spectrum. A preset starts the encoder, PTT is
 locked until it runs. The DRV slider goes back to the value of the profile with a right-click; hold the right button for 3 s
 to store the value in the profile. *On Top* keeps the window in front, *Full view* goes back.

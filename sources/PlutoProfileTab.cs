@@ -328,9 +328,18 @@ namespace DH1RK
             _btnVvc = AddProfileButton(flowEncoder, "VVC", (s, e) => SelectEncoder("VVC"));
             _btnAv1 = AddProfileButton(flowEncoder, "AV1", (s, e) => SelectEncoder("AV1"));
             _btnLoc = AddProfileButton(flowEncoder, "LOC", BtnLoc_Click);
+            _slowTip.SetToolTip(_btnH264, "H.264 (AVC): every receiver decodes it, but it needs the most bit rate.\n4:2:0, 8 bit. Shows the H.264 profiles.");
+            _slowTip.SetToolTip(_btnHevc, "H.265 (HEVC): much less bit rate than H.264 for the same picture.\nPixel format on tab \"Settings\". Shows the HEVC profiles.");
+            _slowTip.SetToolTip(_btnVvc, "H.266 (VVC): needs even less bit rate, but is encoded by the CPU only (high load)\nand few receivers decode it. 4:2:0, 10 bit. Shows the VVC profiles.");
+            _slowTip.SetToolTip(_btnAv1, "AV1: royalty free, needs much less bit rate than H.264; the receiver has to support it.\n4:2:0, 10 bit. Shows the AV1 profiles.");
             AddHardwareChoice(grpEncoder, flowEncoder.Bottom + 4);
             // Ziel des TS: nicht mehr angezeigt (#32, Tooltip an "LOC"); die Kompaktansicht liest den Text hier
             _lblLocInfo = new Label { Visible = false };
+            // "LOC" ist kein Encoder: abgesetzt am rechten Rand der Gruppe
+            flowEncoder.Controls.Remove(_btnLoc);
+            grpEncoder.Controls.Add(_btnLoc);
+            _btnLoc.Location = new Point(grpEncoder.ClientSize.Width - _btnLoc.Width - 12, flowEncoder.Top + _btnHevc.Top);
+            _btnLoc.BringToFront();
             UpdateLocInfo();
             grpEncoder.Height = grpPlayer.Height = Math.Max(grpPlayer.Height, _lblEncoderInfo.Bottom + 8);
 
@@ -517,7 +526,7 @@ namespace DH1RK
             BuildProfileButtons(ProfileButtonEncoder);   // Buttons des Encoders, Plaetze und Breite inklusive
 
             // Rahmen-Abstand unten knapper (12 statt 20px) - Buttons selbst unveraendert.
-            grpProfiles.Height = grpTx.Height = Math.Max(flow.Bottom + 12, grpTx.Height);
+            grpProfiles.Height = grpTx.Height = Math.Max(flow.Bottom + 12, grpTx.Height) - 5;   // 5 weniger, dafuer das Spektrum hoeher (#32)
             top = grpProfiles.Bottom + 12;
 
             // "Reception Spectrum": Live-QO-100-WB-Spektrum (BATC/AMSAT-UK-Feed) + Kanal-Leiste (echte
@@ -543,7 +552,7 @@ namespace DH1RK
             // 1px-Rahmen um picSpectrum als Verbindungs-Ampel (PlutoSpectrumWidget faerbt ihn gruen/rot) -
             // BorderStyle.FixedSingle liesse sich nicht umfaerben, daher stattdessen ein Panel, das 1px
             // groesser ist und dessen BackColor durch den 1px-Rand um die PictureBox durchscheint.
-            pnlSpectrumFrame = new Panel { Left = 10, Top = lblChannelInfo.Bottom + 6, Width = grpSpectrum.ClientSize.Width - 20, Height = 262, BackColor = Color.FromArgb(90, 90, 90), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
+            pnlSpectrumFrame = new Panel { Left = 10, Top = lblChannelInfo.Bottom + 6, Width = grpSpectrum.ClientSize.Width - 20, Height = 267, BackColor = Color.FromArgb(90, 90, 90), Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right };
             grpSpectrum.Controls.Add(pnlSpectrumFrame);
             picSpectrum = new PictureBox { Left = 1, Top = 1, Width = pnlSpectrumFrame.Width - 2, Height = pnlSpectrumFrame.Height - 2, BackColor = Color.Black, BorderStyle = BorderStyle.None, Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right | AnchorStyles.Bottom };
             pnlSpectrumFrame.Controls.Add(picSpectrum);
@@ -551,6 +560,10 @@ namespace DH1RK
             InitNotes(btnStore);   // "REM" links daneben, Textfeld ueber dem Spektrum
             _btnProfileReorga = AddReorgaButton(panelProfile, btnNotes, _profileGrid);
             ShrinkFrameButtons(btnRestartProfile, btnStopProfile, btnStore, btnNotes, _btnProfileReorga);
+            _slowTip.SetToolTip(btnNotes, "Notes of the selected profile, shown instead of the spectrum.\nOrange: there is a note.");
+            _slowTip.SetToolTip(btnStore, "Save the values of tab \"Settings\" in the selected profile.");
+            _slowTip.SetToolTip(btnStopProfile, "Stop the running profile (ends the encoder).");
+            _slowTip.SetToolTip(btnRestartProfile, "Restart the encoder with the values of tab \"Settings\",\nalso unsaved ones; the profile is not loaded again.");
             // "Settings": Status-Feld und "Compare" ruecken mit
             ShrinkFrameButtons(btnApplyStart, btnDefaultProfile, btnSaveProfile);
             _cmbStatus.Left = btnSaveProfile.Left - 4 - _cmbStatus.Width;

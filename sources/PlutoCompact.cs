@@ -52,6 +52,20 @@ namespace DH1RK
             }
         }
 
+        /// <summary>Gegenstueck zu CompactIcon: das Fenster ganz ausgefuellt.</summary>
+        private static Bitmap FullViewIcon()
+        {
+            var bmp = new Bitmap(16, 16);
+            using (var g = Graphics.FromImage(bmp))
+            using (var pen = new Pen(Color.White, 1f))
+            {
+                g.DrawRectangle(pen, 0, 2, 15, 11);
+                g.FillRectangle(Brushes.White, 1, 3, 14, 2);    // Titelzeile
+                g.FillRectangle(Brushes.White, 2, 7, 12, 5);    // die volle Ansicht
+            }
+            return bmp;
+        }
+
         private void PlaceCompactButton()
         {
             if (_btnCompact == null) return;
@@ -96,8 +110,8 @@ namespace DH1RK
         private sealed class CompactView : Form
         {
             private const int BaseWidth = 400, BaseHeight = 420;
-            // die Zeilen "Narrow", "Typical", "Wide" im Reception Spectrum des Hauptfensters
-            private static readonly string[] Groups = { "NARROW", "TYPICAL", "WIDE" };
+            // die Zeilen "Narrow", "Normal", "Wide" im Reception Spectrum des Hauptfensters
+            private static readonly string[] Groups = { "NARROW", "NORMAL", "WIDE" };
 
             private readonly PlutoForm _main;
             private bool _switching, _syncing;
@@ -150,16 +164,18 @@ namespace DH1RK
                 SizeGripStyle = SizeGripStyle.Show;
 
                 _lblTarget = Add(new Label { AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, UseMnemonic = false }, 6, 4, 240, 23);
-                _btnTop = AddButton("On Top", 250, 4, 62, 23, () =>
+                _btnTop = AddButton("On Top", 298, 4, 62, 23, () =>
                 {
                     TopMost = !TopMost;
                     _main._localSettings.CompactOnTop = TopMost;
                     _main._localSettingsManager.SaveSettings(_main._localSettings);
                     _btnTop.Active = TopMost;
                 });
-                _btnFull = AddButton("Full view", 316, 4, 78, 23, () => _main.ShowFull());
+                _btnFull = AddButton("", 364, 4, 30, 23, () => _main.ShowFull());
+                _btnFull.Image = FullViewIcon();   // Gegenstueck zum Symbol "Compact" (#32)
+                _btnFull.AccessibleName = "Full view";
                 _tip.SetToolTip(_btnTop, "Keep this window on top");
-                _tip.SetToolTip(_btnFull, "Back to the full window");
+                _tip.SetToolTip(_btnFull, "Full view: back to the full window");
 
                 _cmbEncoder = Add(new FlexComboBox { DropDownStyle = ComboBoxStyle.DropDownList }, 6, 34, 107, 23);
                 foreach (var codec in PlutoProfileSettings.Encoders)
@@ -175,7 +191,7 @@ namespace DH1RK
                     _tabs[i] = AddButton(Groups[i], 6 + i * 104, 62, 100, 23, () => { _group = group; Sync(); });
                 }
                 _tip.SetToolTip(_tabs[0], "Narrow: 125 kS and less");
-                _tip.SetToolTip(_tabs[1], "Typical: 500, 333 and 250 kS");
+                _tip.SetToolTip(_tabs[1], "Normal: 500, 333 and 250 kS");
                 _tip.SetToolTip(_tabs[2], "Wide: 1000 kS and more");
 
                 Add(_ptt, 6, 184, 242, 94);
