@@ -1,6 +1,6 @@
 # <img src="images/OpenTransmitter.png" alt="" width="48" align="center"> OpenTransmitter
 
-**Release R01.02**
+**Release R01.03**
 
 A Windows app for amateur radio digital TV (DATV): it encodes camera and microphone with ffmpeg and sends the
 transport stream to an SDR, which transmits it as DVB-S2 (for example to QO-100).
@@ -20,7 +20,9 @@ disclaimer at start; you can read it again under *Help -> Disclaimer*.
 - PTT, power, fine tune and buffer telemetry over MQTT; several SDRs, each can be marked "RX only"
 - DRV delta and DRV maximum per SDR, so the same profiles fit different hardware
 - LOC mode to check picture and sound with a local player without transmitting
-- EIT text, start buttons for your own programs
+- EIT text and signs for the receivers, start buttons for your own programs
+- Compact view and control with a DJ console
+- Reception spectrum from BATC / AMSAT-UK, with a fallback source when it is down
 
 ## Boost your Karma
 
@@ -57,7 +59,8 @@ Neither is included; download them before the first start.
 4. **Control**, group "FFMPEG settings": choose video and audio device.
 5. Tab **Command**: check the path of ffmpeg.
 6. Tab **Profile**: pick codec and hardware, then a profile. Check the result with **LOC** first.
-7. Press **PTT** to transmit. PTT is locked while the chosen channel is occupied in the reception spectrum.
+7. Press **PTT** to transmit. PTT is locked while the chosen channel is occupied in the reception spectrum, and for
+   500 kS and more if the signal would reach above 10497 MHz.
 
 ## Reception spectrum
 
@@ -68,6 +71,33 @@ default fallback is OpenReceiver on the same PC with a WB SDR (`ws://127.0.0.1:8
 to programs on this PC*); the Raspberry Pi bridge of OpenReceiver works too (`ws://<rpi>:8096/wb/fft`). The frame of the
 spectrum is green with BATC, orange with the fallback and red without data. Channels which the fallback receiver does not
 see are grey: they are not checked, PTT stays possible.
+
+## Compact view
+
+*Compact*, at the right of the tabs, opens a small window for daily use; set everything up in the full view first. It has
+the encoder, the presets in *Narrow* (125 kS and less), *Typical* (500, 333 and 250 kS) and *Wide* (1000 kS and more), PTT,
+Stop, LOC, up to three players (right-click to choose) and a small reception spectrum. A preset starts the encoder, PTT is
+locked until it runs. The DRV slider goes back to the value of the profile with a right-click; hold the right button for 3 s
+to store the value in the profile. *On Top* keeps the window in front, *Full view* goes back.
+
+## Signs and commands for the receivers
+
+With *EIT on*, the buttons on the *EIT* tab send raise hand, like, heart, applause, laugh or surprised along with the
+picture, and *Clear* tells the receivers to delete the texts of your station.
+[OpenReceiver](https://github.com/DH1RK/OpenReceiver) D02.04 or newer shows them.
+
+## DJ console
+
+A Numark DJ2GO2 Touch can be switched on under **Control**, group "Device", **DJ console DJ2GO2**:
+
+| Control | Function |
+|---|---|
+| Play, right deck | PTT: hold 0.6 s to switch on, press to switch off; the LED is on while transmitting |
+| Browse encoder, turn | DRV in steps of 0.1 dB, never up beyond DRV max |
+| Browse encoder, press | store the active profile |
+
+PTT from the console follows the same locks as the button. The other controls of the console belong to OpenReceiver, which
+can use it at the same time.
 
 ## Drive level
 

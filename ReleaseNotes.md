@@ -1,3 +1,44 @@
+## R01.03 - Compact view, DJ console, signs, spectrum fallback
+
+**Requirements:** Windows 10 or 11 (64 bit), .NET Framework 4.7.2 or newer, a Pluto-compatible SDR (Zynq 7020 with Tezuka firmware, or Zynq 7010 with PlutoDVB2), ffmpeg (full build) and, for AV1 only, TSDuck; details in `README.md`. The commands and signs in the EIT are shown by OpenReceiver D02.04 or newer.
+
+**Update from R01.02:** delete the folder `defaults` in the old installation, then unpack the zip into the same folder. Your settings and profiles in `userdata` are kept.
+
+**Drive level:** several supplied profiles now have a much higher DRV than before (for example HEVC 1500 kS: 3.3 instead of -10.5). Your own profiles stay unchanged. Check **DRV delta** and **DRV max** of your device before you use a supplied profile or press *DEF*.
+
+Since R01.02:
+
+### New
+
+- **Compact view** (#8)
+  *Compact*, at the right of the tabs, shows a small window with the encoder, the presets in *Narrow*, *Typical* and *Wide*, PTT, Stop, LOC, DRV, buffer queue, up to three players (right-click to choose) and a small reception spectrum, which shows the level against the beacon while you transmit. *On Top* keeps it in front, *Full view* goes back. Mode, size and position are remembered.
+
+- **DJ console Numark DJ2GO2 Touch** (#22, #26)
+  Right *Play* button: PTT (hold to switch on, press to switch off). Browse encoder: turn for DRV in steps of 0.1 dB, press to store the profile. Switch it on under *Control*, group *Device*. The other controls belong to OpenReceiver, which can use the same console.
+
+- **Signs and commands for the receivers** (#23)
+  On the *EIT* tab: raise hand, like, heart, applause, laugh and surprised. *Clear* now also tells OpenReceiver to delete the texts of your station. Both need *EIT on*.
+
+- **Fallback for the reception spectrum** (#29)
+  When the BATC server delivers nothing for 15 s, another source with the same format is used until BATC is back, by default OpenReceiver on the same PC with a WB SDR (tick *Serve the spectrum to programs on this PC* there). The address is under *Control*, group *Local ports*, *Spectrum fallback*. The button *Source* on the *Reception Spectrum* switches between *Auto*, *BATC* and *Fallback*. Channels which the fallback receiver does not see are grey and not checked. The automatic switch has not been tried with a real outage of BATC.
+
+### Changed
+
+- **500 kS and more: PTT is locked above 10497 MHz** (#8)
+  A dashed line in the spectrum shows the limit. If you change profile or channel while transmitting so that the signal reaches above it, PTT is switched off.
+
+- **Compact and full view behave and name things the same way** (#28)
+  The rows of the spectrum are named *Wide*, *Typical* and *Narrow*. PTT needs a running encoder and never starts it. After storing a profile both views show *stored*.
+
+- **The last encoder is selected again at the next start** (#22)
+
+- **Supplied profiles updated**
+  Audio delay, drive level and status values; some profiles are new. An existing installation keeps its own profiles and does not get the new ones added.
+
+### Fixed
+
+- **Blurry window icon in docks and task switchers** (#20)
+
 ## R01.02 - PTT lock on occupied channels, LipSync
 
 **Requirements:** Windows 10 or 11 (64 bit), .NET Framework 4.7.2 or newer, a Pluto-compatible SDR (Zynq 7020 with Tezuka firmware, or Zynq 7010 with PlutoDVB2), ffmpeg (full build) and, for AV1 only, TSDuck; details in `README.md`.
