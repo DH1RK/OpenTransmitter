@@ -89,6 +89,10 @@ namespace DH1RK
         public string ReceiverIp = null;
         /// <summary>Ports auf diesem PC: EIT-Relais, AV1-Umweg zu tsp, Web-API von vMix (Tab Control).</summary>
         public int EitPort = 18310, TspPort = 18300, VMixPort = 8088;
+        /// <summary>Used while the BATC server delivers no spectrum (#29), empty: none. Default: OpenReceiver on this PC.</summary>
+        public string SpectrumFallbackUrl = "ws://127.0.0.1:8096/wb/fft";
+        /// <summary>Button on "Reception Spectrum": "Auto", "BATC" or "Fallback" (#29).</summary>
+        public string SpectrumSource = "Auto";
         /// <summary>Nur noch zur Migration alter Settings (MqttHost/PlutoIp) in die Geraeteliste.</summary>
         public string MqttHost = null;
 

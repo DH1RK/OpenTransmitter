@@ -485,7 +485,7 @@ namespace DH1RK
 
         private ComboBox _cmbVideoDev, _cmbAudioDev;
         private TextBox txtPlutoIp, txtLocalIp, txtReceiverIp, txtMqttHost, txtMqttPort, txtDeviceName;
-        private TextBox txtEitPort, txtTspPort, txtTspPath, txtVMixPort;
+        private TextBox txtEitPort, txtTspPort, txtTspPath, txtVMixPort, txtSpectrumFallback;
         private ComboBox _cmbDevice;
         private bool _populatingDevices;
         private bool _loadingDevice;

@@ -261,6 +261,13 @@ namespace DH1RK
             return _spectrumWidget.OccupiedBy(_markerDownlinkMHz.Value, sr);
         }
 
+        private bool ChannelNotReceived()
+        {
+            return _spectrumWidget != null && _markerDownlinkMHz != null
+                && double.TryParse(CmbDatvSr.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out double sr)
+                && _spectrumWidget.NotReceived(_markerDownlinkMHz.Value, sr);
+        }
+
         private string PttGateReason()
         {
             if (CurrentDevice()?.RxOnly == true) return "This device is \"RX only\" (tab Control)";
@@ -288,7 +295,8 @@ namespace DH1RK
             }
             _pttTip.SetToolTip(btnPTT, !allow ? PttGateReason()
                 : _pttWait != null ? "waiting for the Tezuka to empty its queue\nClick: cancel"
-                : !_pttOn && _spectrumWidget?.HasOccupancy != true ? "No reception spectrum: the channel is not checked" : "");
+                : !_pttOn && _spectrumWidget?.HasOccupancy != true ? "No reception spectrum: the channel is not checked"
+                : !_pttOn && ChannelNotReceived() ? "The fallback receiver does not see this channel: it is not checked" : "");
         }
 
         private bool _onAirPollBusy;
