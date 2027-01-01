@@ -50,6 +50,13 @@ Neither is included; download them before the first start.
 - **TSDuck** (only for AV1): run its installer and keep the default folder. The app finds `tsp.exe` there; if you
   installed it elsewhere, set the path on the tab **Control**.
 
+**Versions I use.** Newer ones may work as well, but these are the ones on my station:
+
+| Program | Version | Download |
+|---|---|---|
+| ffmpeg | `2026-12-17-git-56e11dfd4e`, full build from gyan.dev | [full_build.7z](https://github.com/GyanD/codexffmpeg/releases/download/2026-12-17-git-56e11dfd4e/ffmpeg-2026-12-17-git-56e11dfd4e-full_build.7z) or [full_build.zip](https://github.com/GyanD/codexffmpeg/releases/download/2026-12-17-git-56e11dfd4e/ffmpeg-2026-12-17-git-56e11dfd4e-full_build.zip) |
+| TSDuck | 3.34-3197 | [installer](https://github.com/tsduck/tsduck/releases/download/v3.34-3197/TSDuck-Win64-3.34-3197.exe) ([release page](https://github.com/tsduck/tsduck/releases/tag/v3.34-3197)) |
+
 ## First start
 
 1. Accept the disclaimer. On this first start the app opens the tab **Control**.
